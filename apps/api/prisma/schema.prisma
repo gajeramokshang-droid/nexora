@@ -1,0 +1,526 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  COMMUNITY_ADMIN
+  CHAPTER_HEAD
+  MEMBER
+  VISITOR
+}
+
+enum VisibilityScope {
+  HOME_CHAPTER
+  HOME_COMMUNITY
+  ALL_COMMUNITIES
+}
+
+enum ReferralStatus {
+  PENDING
+  ACCEPTED
+  CONTACTED
+  IN_PROGRESS
+  CONVERTED
+  NOT_CONVERTED
+  REJECTED
+}
+
+enum ConnectionStatus {
+  REQUESTED
+  CONNECTED
+  DECLINED
+}
+
+model Community {
+  id          String    @id @default(cuid())
+  slug        String    @unique // bni, business-positive, ubn, jbn, vbn, v2vbn, pbn, gsc
+  name        String
+  description String?
+  logoUrl     String?
+  rulesJson   Json // Configurable cadence, exclusivity, fees
+  chapters    Chapter[]
+  createdAt   DateTime  @default(now())
+}
+
+model Chapter {
+  id          String          @id @default(cuid())
+  communityId String
+  community   Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  name        String
+  city        String
+  meetingDay  String?
+  members     MemberProfile[]
+}
+
+model User {
+  id           String         @id @default(cuid())
+  phone        String         @unique
+  email        String?        @unique
+  passwordHash String?
+  role         Role           @default(MEMBER)
+  isVerified   Boolean        @default(false)
+  profile      MemberProfile?
+  otpCodes     OtpCode[]
+  refreshTokens RefreshToken[]
+  notifications Notification[]
+  createdAt    DateTime       @default(now())
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  target    String
+  code      String
+  expiresAt DateTime
+  consumed  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model MemberProfile {
+  id                String          @id @default(cuid())
+  userId            String          @unique
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapterId         String
+  chapter           Chapter         @relation(fields: [chapterId], references: [id])
+  fullName          String
+  businessName      String
+  category          String
+  city              String
+  services          String[]
+  bio               String?
+  avatarUrl         String?
+  phoneVisibleScope VisibilityScope @default(HOME_COMMUNITY)
+  emailVisibleScope VisibilityScope @default(HOME_COMMUNITY)
+  trustBadges       String[]
+
+  sentReferrals          Referral[]            @relation("ReferralFrom")
+  receivedReferrals      Referral[]            @relation("ReferralTo")
+  connectionsInitiated   Connection[]          @relation("ConnectionRequester")
+  connectionsReceived    Connection[]          @relation("ConnectionAddressee")
+  favourites             FavouriteMember[]     @relation("FavouriteOwner")
+  favouritedBy           FavouriteMember[]     @relation("FavouriteTarget")
+  meetingsRequested      OneToOneMeeting[]     @relation("MeetingRequester")
+  meetingsInvited        OneToOneMeeting[]     @relation("MeetingInvitee")
+  powerTeamMemberships   PowerTeamMember[]
+  feedPosts              FeedPost[]
+  feedLikes              FeedLike[]
+  feedBookmarks          FeedBookmark[]
+  feedComments           FeedComment[]
+  marketplaceListings    MarketplaceListing[]
+  eventRsvps             EventRsvp[]
+  visitorPassesIssued    VisitorPass[]
+  attendanceLogs         AttendanceLog[]
+  conversationsA         Conversation[]        @relation("ConversationParticipantA")
+  conversationsB         Conversation[]        @relation("ConversationParticipantB")
+  messagesSent           Message[]
+  ideaPosts              IdeaPost[]
+  ideaReplies            IdeaReply[]
+  memberships            Membership[]
+  invoices               Invoice[]
+  mentorshipsAsMentor    MentorshipRequest[]   @relation("MentorProfile")
+  mentorshipsAsMentee    MentorshipRequest[]   @relation("MenteeProfile")
+  memberExperiences      MemberExperience[]
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
+}
+
+model Connection {
+  id          String           @id @default(cuid())
+  requesterId String
+  requester   MemberProfile    @relation("ConnectionRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId String
+  addressee   MemberProfile    @relation("ConnectionAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  status      ConnectionStatus @default(REQUESTED)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([requesterId, addresseeId])
+}
+
+model FavouriteMember {
+  id       String        @id @default(cuid())
+  ownerId  String
+  owner    MemberProfile @relation("FavouriteOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  targetId String
+  target   MemberProfile @relation("FavouriteTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+
+  @@unique([ownerId, targetId])
+}
+
+model OneToOneMeeting {
+  id          String        @id @default(cuid())
+  requesterId String
+  requester   MemberProfile @relation("MeetingRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  inviteeId   String
+  invitee     MemberProfile @relation("MeetingInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  scheduledAt DateTime
+  mode        String        @default("COFFEE") // COFFEE | VIDEO | OFFICE
+  location    String
+  agenda      String?
+  status      String        @default("REQUESTED") // REQUESTED | CONFIRMED | COMPLETED | CANCELLED
+  createdAt   DateTime      @default(now())
+}
+
+model PowerTeam {
+  id          String            @id @default(cuid())
+  name        String
+  description String?
+  industry    String
+  isCrossCommunity Boolean      @default(true)
+  members     PowerTeamMember[]
+  createdAt   DateTime          @default(now())
+}
+
+model PowerTeamMember {
+  id          String        @id @default(cuid())
+  powerTeamId String
+  powerTeam   PowerTeam     @relation(fields: [powerTeamId], references: [id], onDelete: Cascade)
+  memberId    String
+  member      MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  roleInTeam  String?
+
+  @@unique([powerTeamId, memberId])
+}
+
+model Referral {
+  id                String                  @id @default(cuid())
+  fromMemberId      String
+  fromMember        MemberProfile           @relation("ReferralFrom", fields: [fromMemberId], references: [id], onDelete: Cascade)
+  toMemberId        String
+  toMember          MemberProfile           @relation("ReferralTo", fields: [toMemberId], references: [id], onDelete: Cascade)
+  sourceCommunityId String
+  targetCommunityId String
+  prospectName      String
+  prospectContact   String
+  notes             String?
+  urgency           String                  @default("NORMAL")
+  status            ReferralStatus          @default(PENDING)
+  tyfcbAmount       Float?
+  history           ReferralStatusHistory[]
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+}
+
+model ReferralStatusHistory {
+  id         String         @id @default(cuid())
+  referralId String
+  referral   Referral       @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  fromStatus ReferralStatus?
+  toStatus   ReferralStatus
+  note       String?
+  changedBy  String
+  createdAt  DateTime       @default(now())
+}
+
+model Event {
+  id                        String          @id @default(cuid())
+  title                     String
+  description               String?
+  location                  String
+  startAt                   DateTime
+  endAt                     DateTime
+  isJointEvent              Boolean         @default(false)
+  participatingCommunityIds String[]
+  rsvps                     EventRsvp[]
+  visitorPasses             VisitorPass[]
+  attendanceLogs            AttendanceLog[]
+  createdAt                 DateTime        @default(now())
+}
+
+model EventRsvp {
+  id        String        @id @default(cuid())
+  eventId   String
+  event     Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  status    String        @default("GOING") // GOING | MAYBE | CANCELLED
+  ticketCode String       @unique
+  createdAt DateTime      @default(now())
+
+  @@unique([eventId, memberId])
+}
+
+model VisitorPass {
+  id              String        @id @default(cuid())
+  eventId         String
+  event           Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  invitedById     String
+  invitedBy       MemberProfile @relation(fields: [invitedById], references: [id], onDelete: Cascade)
+  visitorName     String
+  visitorPhone    String
+  visitorEmail    String?
+  visitorBusiness String?
+  qrToken         String        @unique
+  checkedInAt     DateTime?
+  createdAt       DateTime      @default(now())
+}
+
+model AttendanceLog {
+  id          String        @id @default(cuid())
+  eventId     String
+  event       Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  memberId    String
+  member      MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  checkedInAt DateTime      @default(now())
+  method      String        @default("QR") // QR | MANUAL
+
+  @@unique([eventId, memberId])
+}
+
+model FeedPost {
+  id        String         @id @default(cuid())
+  authorId  String
+  author    MemberProfile  @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  imageUrl  String?
+  caption   String
+  hashtags  String[]
+  likes     Int            @default(0)
+  feedLikes FeedLike[]
+  bookmarks FeedBookmark[]
+  comments  FeedComment[]
+  createdAt DateTime       @default(now())
+}
+
+model FeedLike {
+  id        String        @id @default(cuid())
+  postId    String
+  post      FeedPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([postId, memberId])
+}
+
+model FeedBookmark {
+  id        String        @id @default(cuid())
+  postId    String
+  post      FeedPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([postId, memberId])
+}
+
+model FeedComment {
+  id        String        @id @default(cuid())
+  postId    String
+  post      FeedPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime      @default(now())
+}
+
+model MarketplaceListing {
+  id          String        @id @default(cuid())
+  authorId    String
+  author      MemberProfile @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  type        String // PRODUCT | SERVICE | REQUIREMENT
+  title       String
+  description String
+  category    String
+  budget      String?
+  createdAt   DateTime      @default(now())
+}
+
+model Conversation {
+  id             String         @id @default(cuid())
+  kind           String         @default("DIRECT") // DIRECT | CHAPTER | IDEA_ROOM
+  title          String?
+  communityId    String?
+  participantAId String?
+  participantA   MemberProfile? @relation("ConversationParticipantA", fields: [participantAId], references: [id], onDelete: SetNull)
+  participantBId String?
+  participantB   MemberProfile? @relation("ConversationParticipantB", fields: [participantBId], references: [id], onDelete: SetNull)
+  messages       Message[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Message {
+  id             String        @id @default(cuid())
+  conversationId String
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         MemberProfile @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  content        String
+  createdAt      DateTime      @default(now())
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  communityId String? // null = global 8-community announcement
+  title       String
+  body        String
+  authorName  String
+  pinned      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model IdeaPost {
+  id        String        @id @default(cuid())
+  authorId  String
+  author    MemberProfile @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title     String
+  summary   String
+  topic     String
+  seeking   String?
+  replies   IdeaReply[]
+  createdAt DateTime      @default(now())
+}
+
+model IdeaReply {
+  id        String        @id @default(cuid())
+  ideaId    String
+  idea      IdeaPost      @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    MemberProfile @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime      @default(now())
+}
+
+model GalleryAlbum {
+  id          String   @id @default(cuid())
+  title       String
+  community   String
+  eventDate   String
+  coverUrl    String
+  mediaItems  Json // Array of { id, type: 'photo' | 'video', url, caption }
+  createdAt   DateTime @default(now())
+}
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  title       String
+  category    String
+  authorName  String
+  readMinutes Int      @default(4)
+  excerpt     String
+  content     String
+  coverUrl    String?
+  createdAt   DateTime @default(now())
+}
+
+model NetworkingTip {
+  id          String   @id @default(cuid())
+  title       String
+  category    String // 30-Sec Pitch | 60-Sec Pitch | Referral Etiquette | Cross-Community
+  durationSec Int?
+  summary     String
+  steps       String[]
+  createdAt   DateTime @default(now())
+}
+
+model MemberExperience {
+  id                String        @id @default(cuid())
+  memberId          String
+  member            MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  headline          String
+  story             String
+  dealValue         String?
+  partnerCommunity  String
+  rating            Int           @default(5)
+  createdAt         DateTime      @default(now())
+}
+
+model JobPosting {
+  id          String           @id @default(cuid())
+  companyName String
+  community   String           @default("NEXORA")
+  title       String
+  location    String
+  jobType     String
+  description String
+  applications JobApplication[]
+  createdAt   DateTime         @default(now())
+}
+
+model JobApplication {
+  id            String     @id @default(cuid())
+  jobId         String
+  job           JobPosting @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  applicantName String
+  email         String
+  phone         String
+  resumeName    String
+  coverNote     String?
+  status        String     @default("SUBMITTED")
+  createdAt     DateTime   @default(now())
+}
+
+model ContactInquiry {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  community String?
+  subject   String
+  message   String
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+}
+
+model Membership {
+  id         String        @id @default(cuid())
+  memberId   String
+  member     MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  planName   String
+  tier       String        @default("CROSS_BRIDGE_PRO")
+  status     String        @default("ACTIVE")
+  amountInr  Int
+  renewalAt  DateTime
+  createdAt  DateTime      @default(now())
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  memberId      String
+  member        MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  invoiceNumber String        @unique
+  description   String
+  amountInr     Int
+  status        String        @default("PAID")
+  issuedAt      DateTime      @default(now())
+}
+
+model MentorshipRequest {
+  id        String        @id @default(cuid())
+  mentorId  String
+  mentor    MemberProfile @relation("MentorProfile", fields: [mentorId], references: [id], onDelete: Cascade)
+  menteeId  String
+  mentee    MemberProfile @relation("MenteeProfile", fields: [menteeId], references: [id], onDelete: Cascade)
+  topic     String
+  message   String
+  status    String        @default("PENDING") // PENDING | ACCEPTED | DECLINED
+  createdAt DateTime      @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  kind      String   @default("GENERAL")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
