@@ -20,6 +20,7 @@ import {
   SecondaryButton,
 } from '../../src/components/UI';
 import { apiRequest } from '../../src/services/api';
+import { DEMO_SESSION } from '../../src/services/demoData';
 import { useAuth } from '../../src/context/AuthContext';
 
 export default function LoginScreen() {
@@ -140,6 +141,13 @@ export default function LoginScreen() {
             <SecondaryButton
               label="Create Account & Choose Home Community"
               onPress={() => router.push('/(auth)/register')}
+            />
+            <SecondaryButton
+              label="Preview App in Demo Mode (All 8 Communities)"
+              onPress={async () => {
+                await setSession(DEMO_SESSION);
+                router.replace('/(tabs)/home');
+              }}
             />
           </View>
         </ScrollView>

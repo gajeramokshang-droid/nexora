@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { resolveDemoRequest } from './demoData';
 
 const API_BASE =
   process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000/api';
@@ -64,6 +65,9 @@ export async function apiRequest<T>(
   retryOn401 = true
 ): Promise<T> {
   const accessToken = await AsyncStorage.getItem(TOKEN_KEY);
+  if (accessToken === 'DEMO_MODE_TOKEN') {
+    return resolveDemoRequest<T>(path, options);
+  }
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string> | undefined),
