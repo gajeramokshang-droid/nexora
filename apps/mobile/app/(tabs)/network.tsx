@@ -26,6 +26,7 @@ import {
   ObsidianButton,
   PillInput,
   SecondaryButton,
+  SmokyBackground,
   StateView,
   VisibilityGatedContact,
 } from '../../src/components/UI';
@@ -54,17 +55,29 @@ interface ConnectionItemDTO {
 }
 
 export default function NetworkScreen() {
-  const params = useLocalSearchParams<{ q?: string }>();
+  const params = useLocalSearchParams<{ q?: string; subTab?: NetworkSubTab; openFilter?: string }>();
   const router = useRouter();
 
-  const [subTab, setSubTab] = useState<NetworkSubTab>('Members');
+  const [subTab, setSubTab] = useState<NetworkSubTab>(params.subTab || 'Members');
   const [communities, setCommunities] = useState<CommunityDTO[]>([]);
   const [selectedCommunity, setSelectedCommunity] = useState<string>('ALL');
   const [searchText, setSearchText] = useState(params.q || '');
   const [filterCategory, setFilterCategory] = useState('ALL');
   const [filterCity, setFilterCity] = useState('');
   const [nonCompeteOnly, setNonCompeteOnly] = useState(false);
-  const [filterModalOpen, setFilterModalOpen] = useState(false);
+  const [filterModalOpen, setFilterModalOpen] = useState(params.openFilter === 'true');
+
+  useEffect(() => {
+    if (params.subTab) setSubTab(params.subTab);
+  }, [params.subTab]);
+
+  useEffect(() => {
+    if (typeof params.q === 'string') setSearchText(params.q);
+  }, [params.q]);
+
+  useEffect(() => {
+    if (params.openFilter === 'true') setFilterModalOpen(true);
+  }, [params.openFilter]);
 
   const [members, setMembers] = useState<MemberPublicDTO[]>([]);
   const [connections, setConnections] = useState<ConnectionItemDTO[]>([]);
@@ -173,6 +186,7 @@ export default function NetworkScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <SmokyBackground />
       <AppHeader title="Cross-Community Network" />
 
       <View style={styles.controlsWrap}>

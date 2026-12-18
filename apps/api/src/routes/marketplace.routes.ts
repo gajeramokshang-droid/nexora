@@ -23,9 +23,9 @@ router.get('/', authenticate, async (req, res) => {
       ...(q
         ? {
             OR: [
-              { title: { contains: q, mode: 'insensitive' } },
-              { description: { contains: q, mode: 'insensitive' } },
-              { category: { contains: q, mode: 'insensitive' } },
+              { title: { contains: q } },
+              { description: { contains: q } },
+              { category: { contains: q } },
             ],
           }
         : {}),

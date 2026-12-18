@@ -293,22 +293,28 @@ export interface AuthSessionResponse {
 }
 
 /**
- * NEXORA Design Tokens — Warm Minimalist, High-Contrast Obsidian Aesthetic
+ * NEXORA Design Tokens — Executive Navy, Warm Gold & Crisp Slate Aesthetic
  */
 export const NEXORA_COLORS = {
-  background: '#F7F6F2',
+  background: '#F4F7FB',
   card: '#FFFFFF',
-  border: '#EAE8E1',
-  primary: '#111111',
-  secondarySurface: '#EFECE6',
-  textPrimary: '#111111',
-  textSecondary: '#6E6D69',
-  textPlaceholder: '#9E9D98',
-  mintBg: '#E6F4EA',
-  mintText: '#1E7E34',
-  roseBg: '#FCE8E6',
-  roseText: '#B3261E',
-  slateBg: '#ECEEF2',
-  slateText: '#475569',
+  border: '#E3EAF3',
+  primary: '#0F2A52',
+  navyDeep: '#091B36',
+  navyMid: '#183C73',
+  navySoft: '#EBF1FA',
+  accent: '#F2B84B',
+  accentDark: '#C88D1E',
+  accentSoft: '#FFF6E3',
+  secondarySurface: '#EDF2F8',
+  textPrimary: '#0F223D',
+  textSecondary: '#5F6E82',
+  textPlaceholder: '#94A3B8',
+  mintBg: '#E6F5EC',
+  mintText: '#177245',
+  roseBg: '#FDECEC',
+  roseText: '#B91C1C',
+  slateBg: '#EAF0F7',
+  slateText: '#3B5270',
   white: '#FFFFFF',
 } as const;

@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -103,12 +103,12 @@ model MemberProfile {
   businessName      String
   category          String
   city              String
-  services          String[]
+  services          Json
   bio               String?
   avatarUrl         String?
   phoneVisibleScope VisibilityScope @default(HOME_COMMUNITY)
   emailVisibleScope VisibilityScope @default(HOME_COMMUNITY)
-  trustBadges       String[]
+  trustBadges       Json
 
   sentReferrals          Referral[]            @relation("ReferralFrom")
   receivedReferrals      Referral[]            @relation("ReferralTo")
@@ -238,7 +238,7 @@ model Event {
   startAt                   DateTime
   endAt                     DateTime
   isJointEvent              Boolean         @default(false)
-  participatingCommunityIds String[]
+  participatingCommunityIds Json
   rsvps                     EventRsvp[]
   visitorPasses             VisitorPass[]
   attendanceLogs            AttendanceLog[]
@@ -291,7 +291,7 @@ model FeedPost {
   author    MemberProfile  @relation(fields: [authorId], references: [id], onDelete: Cascade)
   imageUrl  String?
   caption   String
-  hashtags  String[]
+  hashtags  Json
   likes     Int            @default(0)
   feedLikes FeedLike[]
   bookmarks FeedBookmark[]
@@ -427,7 +427,7 @@ model NetworkingTip {
   category    String // 30-Sec Pitch | 60-Sec Pitch | Referral Etiquette | Cross-Community
   durationSec Int?
   summary     String
-  steps       String[]
+  steps       Json
   createdAt   DateTime @default(now())
 }
 

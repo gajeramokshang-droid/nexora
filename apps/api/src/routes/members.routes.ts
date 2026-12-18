@@ -5,6 +5,7 @@ import { prisma } from '../lib/prisma';
 import { authenticate, AuthenticatedRequest, requireProfile } from '../middleware/auth';
 import { sanitizeMemberProfile } from '../utils/visibility';
 import { paramStr } from '../utils/params';
+import { toStringArray } from '../utils/json';
 
 const router = Router();
 
@@ -72,18 +73,15 @@ router.get('/', authenticate, async (req: AuthenticatedRequest, res) => {
       ...(category && category !== 'ALL' ? { category } : {}),
       ...(excludeCategory ? { NOT: { category: excludeCategory } } : {}),
       ...(city && city !== 'ALL'
-        ? { city: { contains: city, mode: 'insensitive' } }
-        : {}),
-      ...(service
-        ? { services: { has: service } }
+        ? { city: { contains: city } }
         : {}),
       ...(q
         ? {
             OR: [
-              { fullName: { contains: q, mode: 'insensitive' } },
-              { businessName: { contains: q, mode: 'insensitive' } },
-              { category: { contains: q, mode: 'insensitive' } },
-              { city: { contains: q, mode: 'insensitive' } },
+              { fullName: { contains: q } },
+              { businessName: { contains: q } },
+              { category: { contains: q } },
+              { city: { contains: q } },
             ],
           }
         : {}),
@@ -95,10 +93,16 @@ router.get('/', authenticate, async (req: AuthenticatedRequest, res) => {
     orderBy: { fullName: 'asc' },
   });
 
+  const filteredMembers = service
+    ? members.filter((m) =>
+        toStringArray(m.services).some((s) => s.toLowerCase() === service.toLowerCase())
+      )
+    : members;
+
   const { connectionByTarget, favouriteSet } = await buildMemberMetaMaps(req.viewer?.memberId);
 
   res.json(
-    members.map((m) =>
+    filteredMembers.map((m) =>
       sanitizeMemberProfile(m, req.viewer ?? null, {
         connectionStatus: (connectionByTarget.get(m.id) as never) ?? null,
         isFavourite: favouriteSet.has(m.id),
@@ -122,10 +126,10 @@ router.get('/contacts/discover', authenticate, async (req: AuthenticatedRequest,
       ...(q
         ? {
             OR: [
-              { fullName: { contains: q, mode: 'insensitive' } },
-              { businessName: { contains: q, mode: 'insensitive' } },
-              { category: { contains: q, mode: 'insensitive' } },
-              { city: { contains: q, mode: 'insensitive' } },
+              { fullName: { contains: q } },
+              { businessName: { contains: q } },
+              { category: { contains: q } },
+              { city: { contains: q } },
             ],
           }
         : {}),

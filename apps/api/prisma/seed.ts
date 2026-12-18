@@ -1,3 +1,4 @@
+import '../src/config/env';
 import {
   PrismaClient,
   Role,

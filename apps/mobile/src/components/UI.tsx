@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -14,61 +15,101 @@ import { useRouter } from 'expo-router';
 import { COLORS, RADII, SPACING } from '../theme/tokens';
 import { useAuth } from '../context/AuthContext';
 
+export function SmokyBackground() {
+  const webBlur = Platform.OS === 'web' ? ({ filter: 'blur(70px)' } as unknown as ViewStyle) : null;
+  const webGrad =
+    Platform.OS === 'web'
+      ? ({
+          backgroundImage:
+            'radial-gradient(circle at 14% 12%, rgba(15, 42, 82, 0.22) 0%, transparent 48%), radial-gradient(circle at 86% 34%, rgba(242, 184, 75, 0.24) 0%, transparent 46%), radial-gradient(circle at 25% 84%, rgba(92, 118, 178, 0.22) 0%, transparent 52%), linear-gradient(155deg, #EDF2F8 0%, #E7ECF5 52%, #F3EEE4 100%)',
+        } as unknown as ViewStyle)
+      : null;
+
+  return (
+    <View pointerEvents="none" style={[styles.smokyWrap, webGrad]}>
+      <View style={[styles.smokeOrbNavy, webBlur]} />
+      <View style={[styles.smokeOrbGold, webBlur]} />
+      <View style={[styles.smokeOrbSlate, webBlur]} />
+    </View>
+  );
+}
+
 export function AppHeader({
   title,
   showBack = false,
   unreadCount = 0,
   onBellPress,
+  onSearchPress,
 }: {
   title?: string;
   showBack?: boolean;
   unreadCount?: number;
   onBellPress?: () => void;
+  onSearchPress?: () => void;
 }) {
   const router = useRouter();
   const { setDrawerOpen } = useAuth();
 
   return (
-    <View style={styles.header}>
-      <Pressable
-        accessibilityLabel={showBack ? 'Go back' : 'Open menu'}
-        onPress={() => (showBack ? router.back() : setDrawerOpen(true))}
-        style={styles.iconBtn}
-      >
-        <Ionicons
-          name={showBack ? 'arrow-back' : 'menu'}
-          size={22}
-          color={COLORS.primary}
-        />
-      </Pressable>
+    <View style={styles.headerWrap}>
+      <View style={styles.header}>
+        <Pressable
+          accessibilityLabel={showBack ? 'Go back' : 'Open menu'}
+          onPress={() => (showBack ? router.back() : setDrawerOpen(true))}
+          style={styles.iconBtn}
+        >
+          <Ionicons
+            name={showBack ? 'arrow-back' : 'menu'}
+            size={21}
+            color={COLORS.primary}
+          />
+        </Pressable>
 
-      <View style={styles.headerCenter}>
-        {title ? (
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {title}
-          </Text>
-        ) : (
-          <View style={styles.brandMark}>
-            <View style={styles.brandDot} />
-            <Text style={styles.brandText}>NEXORA</Text>
-          </View>
-        )}
-      </View>
-
-      <Pressable
-        accessibilityLabel="Notifications"
-        onPress={onBellPress || (() => router.push('/linked/messaging'))}
-        style={styles.iconBtn}
-      >
-        <Ionicons name="notifications-outline" size={21} color={COLORS.primary} />
-        {unreadCount > 0 && (
-          <View style={styles.bellBadge}>
-            <Text style={styles.bellBadgeText}>
-              {unreadCount > 9 ? '9+' : unreadCount}
+        <View style={styles.headerCenter}>
+          {title ? (
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {title}
             </Text>
-          </View>
-        )}
-      </Pressable>
+          ) : (
+            <View style={styles.brandStack}>
+              <View style={styles.brandMark}>
+                <View style={styles.brandIconBadge}>
+                  <Ionicons name="people" size={14} color={COLORS.white} />
+                </View>
+                <Text style={styles.brandText}>NEXORA</Text>
+              </View>
+              <Text style={styles.brandTagline}>Connect • Collaborate • Grow</Text>
+            </View>
+          )}
+        </View>
+
+        <View style={styles.headerRight}>
+          <Pressable
+            accessibilityLabel="Notifications"
+            onPress={onBellPress || (() => router.push('/linked/messaging'))}
+            style={styles.iconBtn}
+          >
+            <Ionicons name="notifications-outline" size={20} color={COLORS.primary} />
+            {unreadCount > 0 && (
+              <View style={styles.bellBadge}>
+                <Text style={styles.bellBadgeText}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+          {onSearchPress && (
+            <Pressable
+              accessibilityLabel="Search network"
+              onPress={onSearchPress}
+              style={styles.iconBtn}
+            >
+              <Ionicons name="search-outline" size={20} color={COLORS.primary} />
+            </Pressable>
+          )}
+        </View>
+      </View>
+      <View style={styles.goldAccentLine} />
     </View>
   );
 }
@@ -327,21 +368,32 @@ export function VisibilityGatedContact({
 }
 
 const styles = StyleSheet.create({
+  headerWrap: {
+    backgroundColor: COLORS.card,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.md,
-    paddingVertical: 12,
-    backgroundColor: COLORS.background,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    paddingVertical: 11,
+    backgroundColor: COLORS.card,
+  },
+  goldAccentLine: {
+    height: 2,
+    backgroundColor: COLORS.accent,
+    opacity: 0.55,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   iconBtn: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     borderRadius: RADII.pill,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.background,
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',
@@ -350,53 +402,107 @@ const styles = StyleSheet.create({
   headerCenter: {
     flex: 1,
     alignItems: 'center',
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
   },
   headerTitle: {
     fontSize: 16,
     fontWeight: '700',
     color: COLORS.primary,
   },
+  brandStack: {
+    alignItems: 'center',
+  },
   brandMark: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 7,
   },
-  brandDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: COLORS.primary,
-  },
-  brandText: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: 2,
-    color: COLORS.primary,
-  },
-  bellBadge: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
+  brandIconBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  brandText: {
+    fontSize: 17,
+    fontWeight: '900',
+    letterSpacing: 1.8,
+    color: COLORS.primary,
+  },
+  brandTagline: {
+    fontSize: 10,
+    fontStyle: 'italic',
+    color: COLORS.textSecondary,
+    marginTop: 1,
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: '#E11D48',
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: COLORS.card,
   },
   bellBadgeText: {
     color: COLORS.white,
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 9,
+    fontWeight: '800',
   },
   card: {
-    backgroundColor: COLORS.card,
+    backgroundColor: 'rgba(255, 255, 255, 0.93)',
     borderRadius: RADII.lg,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: SPACING.md,
+    shadowColor: '#0F2A52',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  smokyWrap: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: '#E9EEF6',
+    overflow: 'hidden',
+  },
+  smokeOrbNavy: {
+    position: 'absolute',
+    top: -90,
+    left: -70,
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    backgroundColor: 'rgba(15, 42, 82, 0.16)',
+  },
+  smokeOrbGold: {
+    position: 'absolute',
+    top: 180,
+    right: -85,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: 'rgba(242, 184, 75, 0.20)',
+  },
+  smokeOrbSlate: {
+    position: 'absolute',
+    bottom: -70,
+    left: -40,
+    width: 320,
+    height: 320,
+    borderRadius: 160,
+    backgroundColor: 'rgba(92, 118, 178, 0.18)',
   },
   primaryBtn: {
     backgroundColor: COLORS.primary,

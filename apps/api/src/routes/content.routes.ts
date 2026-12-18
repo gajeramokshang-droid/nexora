@@ -4,6 +4,7 @@ import { ConnectionStatus, ReferralStatus } from '@nexora/shared';
 import { prisma } from '../lib/prisma';
 import { authenticate, AuthenticatedRequest, requireProfile } from '../middleware/auth';
 import { paramStr } from '../utils/params';
+import { toStringArray } from '../utils/json';
 
 const router = Router();
 
@@ -33,50 +34,122 @@ const jobApplySchema = z.object({
 router.get('/dashboard/home', authenticate, async (req: AuthenticatedRequest, res) => {
   const memberId = req.viewer?.memberId;
 
-  const [communities, events, recentFeeds, recentReferrals, connectionsCount, unreadNotifications] =
-    await Promise.all([
-      prisma.community.findMany({
-        include: { chapters: { include: { _count: { select: { members: true } } } } },
-        orderBy: { createdAt: 'asc' },
-      }),
-      prisma.event.findMany({
-        where: { startAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) } },
-        include: { rsvps: true },
-        orderBy: { startAt: 'asc' },
-        take: 4,
-      }),
-      prisma.feedPost.findMany({
-        include: {
-          author: { include: { chapter: { include: { community: true } } } },
+  const [
+    communities,
+    events,
+    recentFeeds,
+    recentReferrals,
+    connectionsCount,
+    unreadNotifications,
+    totalMembers,
+    totalReferrals,
+    totalEvents,
+    allMembers,
+    myConnections,
+  ] = await Promise.all([
+    prisma.community.findMany({
+      include: { chapters: { include: { _count: { select: { members: true } } } } },
+      orderBy: { createdAt: 'asc' },
+    }),
+    prisma.event.findMany({
+      where: { startAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) } },
+      include: { rsvps: true },
+      orderBy: { startAt: 'asc' },
+      take: 4,
+    }),
+    prisma.feedPost.findMany({
+      include: {
+        author: { include: { chapter: { include: { community: true } } } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 4,
+    }),
+    prisma.referral.findMany({
+      where: memberId
+        ? { OR: [{ fromMemberId: memberId }, { toMemberId: memberId }] }
+        : undefined,
+      include: {
+        fromMember: { include: { chapter: { include: { community: true } } } },
+        toMember: { include: { chapter: { include: { community: true } } } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 4,
+    }),
+    memberId
+      ? prisma.connection.count({
+          where: {
+            status: ConnectionStatus.CONNECTED,
+            OR: [{ requesterId: memberId }, { addresseeId: memberId }],
+          },
+        })
+      : Promise.resolve(0),
+    req.viewer?.userId
+      ? prisma.notification.count({ where: { userId: req.viewer.userId, isRead: false } })
+      : Promise.resolve(0),
+    prisma.memberProfile.count(),
+    prisma.referral.count(),
+    prisma.event.count(),
+    prisma.memberProfile.findMany({
+      include: {
+        chapter: { include: { community: true } },
+        sentReferrals: {
+          where: { status: ReferralStatus.CONVERTED },
+          select: { tyfcbAmount: true },
         },
-        orderBy: { createdAt: 'desc' },
-        take: 4,
-      }),
-      prisma.referral.findMany({
-        where: memberId
-          ? { OR: [{ fromMemberId: memberId }, { toMemberId: memberId }] }
-          : undefined,
-        include: {
-          fromMember: { include: { chapter: { include: { community: true } } } },
-          toMember: { include: { chapter: { include: { community: true } } } },
-        },
-        orderBy: { createdAt: 'desc' },
-        take: 4,
-      }),
-      memberId
-        ? prisma.connection.count({
-            where: {
-              status: ConnectionStatus.CONNECTED,
-              OR: [{ requesterId: memberId }, { addresseeId: memberId }],
-            },
-          })
-        : Promise.resolve(0),
-      req.viewer?.userId
-        ? prisma.notification.count({ where: { userId: req.viewer.userId, isRead: false } })
-        : Promise.resolve(0),
-    ]);
+        _count: { select: { sentReferrals: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    }),
+    memberId
+      ? prisma.connection.findMany({
+          where: { OR: [{ requesterId: memberId }, { addresseeId: memberId }] },
+        })
+      : Promise.resolve([]),
+  ]);
 
   const commMap = new Map(communities.map((c) => [c.id, c]));
+
+  const connectionStatusByPeer = new Map<string, string>();
+  for (const conn of myConnections) {
+    const peerId = conn.requesterId === memberId ? conn.addresseeId : conn.requesterId;
+    connectionStatusByPeer.set(peerId, conn.status);
+  }
+
+  const recommendedConnections = allMembers
+    .filter((m) => m.id !== memberId)
+    .map((m) => ({
+      id: m.id,
+      fullName: m.fullName,
+      businessName: m.businessName,
+      category: m.category,
+      city: m.city,
+      communityName: m.chapter.community.name,
+      communitySlug: m.chapter.community.slug,
+      avatarUrl: m.avatarUrl,
+      trustBadges: toStringArray(m.trustBadges),
+      connectionStatus: connectionStatusByPeer.get(m.id) ?? null,
+    }))
+    .sort((a, b) => {
+      const aConnected = a.connectionStatus === ConnectionStatus.CONNECTED ? 1 : 0;
+      const bConnected = b.connectionStatus === ConnectionStatus.CONNECTED ? 1 : 0;
+      return aConnected - bConnected;
+    })
+    .slice(0, 8);
+
+  const rankedMembers = [...allMembers]
+    .map((m) => ({
+      id: m.id,
+      fullName: m.fullName,
+      businessName: m.businessName,
+      category: m.category,
+      communityName: m.chapter.community.name,
+      avatarUrl: m.avatarUrl,
+      referralsCount: m._count.sentReferrals,
+      tyfcbTotal: m.sentReferrals.reduce((acc, r) => acc + (r.tyfcbAmount || 0), 0),
+    }))
+    .sort((a, b) => b.tyfcbTotal - a.tyfcbTotal || b.referralsCount - a.referralsCount);
+
+  const featuredMember = rankedMembers[0] ?? null;
 
   const myReferralCount = memberId
     ? await prisma.referral.count({
@@ -101,8 +174,13 @@ router.get('/dashboard/home', authenticate, async (req: AuthenticatedRequest, re
       referrals: myReferralCount,
       communities: communities.length,
       tyfcbTotal: tyfcbSum._sum.tyfcbAmount || 0,
+      totalMembers,
+      totalReferrals,
+      totalEvents,
     },
     unreadNotifications,
+    recommendedConnections,
+    featuredMember,
     communities: communities.map((c) => ({
       id: c.id,
       slug: c.slug,
@@ -115,10 +193,11 @@ router.get('/dashboard/home', authenticate, async (req: AuthenticatedRequest, re
       title: e.title,
       location: e.location,
       startAt: e.startAt,
+      endAt: e.endAt,
       isJointEvent: e.isJointEvent,
       rsvpCount: e.rsvps.length,
       hasRsvped: memberId ? e.rsvps.some((r) => r.memberId === memberId && r.status === 'GOING') : false,
-      participatingCommunities: e.participatingCommunityIds
+      participatingCommunities: toStringArray(e.participatingCommunityIds)
         .map((id) => commMap.get(id)?.name)
         .filter(Boolean),
     })),
@@ -166,7 +245,7 @@ router.get('/feeds', authenticate, async (req: AuthenticatedRequest, res) => {
       authorAvatarUrl: p.author.avatarUrl,
       imageUrl: p.imageUrl,
       caption: p.caption,
-      hashtags: p.hashtags,
+      hashtags: toStringArray(p.hashtags),
       likes: p.likes,
       likedByMe: Array.isArray(p.feedLikes) ? p.feedLikes.length > 0 : false,
       bookmarkedByMe: Array.isArray(p.bookmarks) ? p.bookmarks.length > 0 : false,
@@ -191,7 +270,7 @@ router.post('/feeds', authenticate, requireProfile, async (req: AuthenticatedReq
       hashtags: parsed.data.hashtags,
     },
   });
-  res.status(201).json(created);
+  res.status(201).json({ ...created, hashtags: toStringArray(created.hashtags) });
 });
 
 router.post('/feeds/:id/like', authenticate, requireProfile, async (req: AuthenticatedRequest, res) => {
@@ -295,7 +374,7 @@ router.get('/blogs', authenticate, async (_req, res) => {
 
 router.get('/networking-tips', authenticate, async (_req, res) => {
   const tips = await prisma.networkingTip.findMany({ orderBy: { createdAt: 'asc' } });
-  res.json(tips);
+  res.json(tips.map((t) => ({ ...t, steps: toStringArray(t.steps) })));
 });
 
 router.get('/member-experiences', authenticate, async (_req, res) => {
@@ -390,14 +469,13 @@ router.get('/profile/membership', authenticate, requireProfile, async (req: Auth
 
 router.get('/profile/mentorship', authenticate, requireProfile, async (req: AuthenticatedRequest, res) => {
   const memberId = req.viewer!.memberId!;
-  const [mentors, requests] = await Promise.all([
+  const mentorBadges = new Set(['Top Connector', 'Givers Gain', 'Cross-Community Bridge']);
+  const [candidateMentors, requests] = await Promise.all([
     prisma.memberProfile.findMany({
       where: {
         id: { not: memberId },
-        trustBadges: { hasSome: ['Top Connector', 'Givers Gain', 'Cross-Community Bridge'] },
       },
       include: { chapter: { include: { community: true } } },
-      take: 10,
     }),
     prisma.mentorshipRequest.findMany({
       where: { OR: [{ menteeId: memberId }, { mentorId: memberId }] },
@@ -409,6 +487,10 @@ router.get('/profile/mentorship', authenticate, requireProfile, async (req: Auth
     }),
   ]);
 
+  const mentors = candidateMentors
+    .filter((m) => toStringArray(m.trustBadges).some((badge) => mentorBadges.has(badge)))
+    .slice(0, 10);
+
   res.json({
     mentors: mentors.map((m) => ({
       id: m.id,
@@ -416,7 +498,7 @@ router.get('/profile/mentorship', authenticate, requireProfile, async (req: Auth
       businessName: m.businessName,
       category: m.category,
       communityName: m.chapter.community.name,
-      trustBadges: m.trustBadges,
+      trustBadges: toStringArray(m.trustBadges),
     })),
     requests: requests.map((r) => ({
       id: r.id,

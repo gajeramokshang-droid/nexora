@@ -20,6 +20,7 @@ import {
   ObsidianButton,
   PillInput,
   SecondaryButton,
+  SmokyBackground,
   StateView,
 } from '../../src/components/UI';
 
@@ -135,6 +136,7 @@ export default function EventsScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <SmokyBackground />
       <AppHeader title="Meetings & Joint Events" />
       <ScrollView contentContainerStyle={styles.scroll}>
         <BannerMessage type="success" message={success} />

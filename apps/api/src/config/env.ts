@@ -6,7 +6,7 @@ dotenv.config();
 
 export const env = {
   port: Number(process.env.PORT || 4000),
-  databaseUrl: process.env.DATABASE_URL || 'postgresql://nexora:nexora_dev_password@localhost:5432/nexora?schema=public',
+  databaseUrl: process.env.DATABASE_URL || 'file:./dev.db',
   jwtAccessSecret: process.env.JWT_ACCESS_SECRET || 'nexora-dev-access-secret-2026',
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || 'nexora-dev-refresh-secret-2026',
   jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '4h',

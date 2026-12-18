@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from '../../src/context/AuthContext';
-import { apiRequest, getStoredTokens } from '../../src/services/api';
+import { apiRequest, getStoredTokens, SOCKET_BASE } from '../../src/services/api';
 import { COLORS, RADII, SPACING } from '../../src/theme/tokens';
 import {
   AppHeader,
@@ -20,8 +20,7 @@ import {
   StateView,
 } from '../../src/components/UI';
 
-const SOCKET_URL =
-  process.env.EXPO_PUBLIC_SOCKET_URL || 'http://localhost:4000';
+const SOCKET_URL = SOCKET_BASE;
 
 interface ConversationDTO {
   id: string;

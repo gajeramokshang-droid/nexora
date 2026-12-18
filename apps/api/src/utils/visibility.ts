@@ -1,4 +1,5 @@
 import { Role, VisibilityScope, ConnectionStatus, MemberPublicDTO } from '@nexora/shared';
+import { toStringArray } from './json';
 
 export interface ViewerContext {
   userId: string;
@@ -16,12 +17,12 @@ export interface RawMemberWithRelations {
   businessName: string;
   category: string;
   city: string;
-  services: string[];
+  services: unknown;
   bio: string | null;
   avatarUrl: string | null;
   phoneVisibleScope: VisibilityScope | string;
   emailVisibleScope: VisibilityScope | string;
-  trustBadges: string[];
+  trustBadges: unknown;
   user: {
     phone: string;
     email: string | null;
@@ -88,10 +89,10 @@ export function sanitizeMemberProfile(
     businessName: raw.businessName,
     category: raw.category,
     city: raw.city,
-    services: raw.services,
+    services: toStringArray(raw.services),
     bio: raw.bio,
     avatarUrl: raw.avatarUrl,
-    trustBadges: raw.trustBadges,
+    trustBadges: toStringArray(raw.trustBadges),
     phoneVisibleScope: raw.phoneVisibleScope as VisibilityScope,
     emailVisibleScope: raw.emailVisibleScope as VisibilityScope,
     phone: canSeePhone ? raw.user.phone : null,

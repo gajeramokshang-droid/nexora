@@ -7,8 +7,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev --name init",
+    "prisma:generate": "node -e \"require('dotenv').config({path:'../../.env'});require('dotenv').config();require('child_process').execSync('npx prisma generate',{stdio:'inherit'})\"",
+    "prisma:migrate": "node -e \"require('dotenv').config({path:'../../.env'});require('dotenv').config();require('child_process').execSync('npx prisma migrate dev --name init',{stdio:'inherit'})\"",
     "prisma:seed": "tsx prisma/seed.ts",
     "test": "vitest run"
   },

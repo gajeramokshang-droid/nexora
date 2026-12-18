@@ -1,7 +1,25 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
-const API_BASE =
-  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000/api';
+function resolveLocalUrl(rawUrl: string): string {
+  if (Platform.OS === 'web') return rawUrl;
+  const hostUri =
+    Constants.expoConfig?.hostUri ||
+    (Constants as unknown as { manifest2?: { extra?: { expoClient?: { hostUri?: string } } } })
+      .manifest2?.extra?.expoClient?.hostUri;
+  const lanHost = hostUri?.split(':')[0];
+  if (!lanHost) return rawUrl;
+  return rawUrl.replace(/\/\/(localhost|127\.0\.0\.1)(?=[:/]|$)/, `//${lanHost}`);
+}
+
+export const API_BASE = resolveLocalUrl(
+  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000/api'
+);
+
+export const SOCKET_BASE = resolveLocalUrl(
+  process.env.EXPO_PUBLIC_SOCKET_URL || 'http://localhost:4000'
+);
 
 const TOKEN_KEY = 'nexora_access_token';
 const REFRESH_KEY = 'nexora_refresh_token';
@@ -81,7 +99,7 @@ export async function apiRequest<T>(
     });
   } catch {
     throw new ApiError(
-      'Unable to reach NEXORA server. Ensure the API is running on localhost:4000.',
+      `Unable to reach NEXORA server at ${API_BASE}. Ensure the API is running on port 4000.`,
       0
     );
   }

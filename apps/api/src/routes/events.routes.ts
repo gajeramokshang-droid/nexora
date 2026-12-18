@@ -5,6 +5,7 @@ import { Role } from '@nexora/shared';
 import { prisma } from '../lib/prisma';
 import { authenticate, AuthenticatedRequest, requireProfile, requireRole } from '../middleware/auth';
 import { paramStr } from '../utils/params';
+import { toStringArray } from '../utils/json';
 
 const router = Router();
 
@@ -54,8 +55,8 @@ router.get('/', authenticate, async (req: AuthenticatedRequest, res) => {
         startAt: e.startAt,
         endAt: e.endAt,
         isJointEvent: e.isJointEvent,
-        participatingCommunityIds: e.participatingCommunityIds,
-        participatingCommunities: e.participatingCommunityIds
+        participatingCommunityIds: toStringArray(e.participatingCommunityIds),
+        participatingCommunities: toStringArray(e.participatingCommunityIds)
           .map((id) => commMap.get(id))
           .filter(Boolean),
         rsvpCount: e.rsvps.filter((r) => r.status === 'GOING').length,
@@ -93,7 +94,8 @@ router.get('/:id', authenticate, async (req: AuthenticatedRequest, res) => {
 
   res.json({
     ...event,
-    participatingCommunities: event.participatingCommunityIds
+    participatingCommunityIds: toStringArray(event.participatingCommunityIds),
+    participatingCommunities: toStringArray(event.participatingCommunityIds)
       .map((id) => commMap.get(id))
       .filter(Boolean),
     rsvpCount: event.rsvps.filter((r) => r.status === 'GOING').length,
@@ -125,7 +127,10 @@ router.post(
         participatingCommunityIds: parsed.data.participatingCommunityIds,
       },
     });
-    res.status(201).json(event);
+    res.status(201).json({
+      ...event,
+      participatingCommunityIds: toStringArray(event.participatingCommunityIds),
+    });
   }
 );
 
