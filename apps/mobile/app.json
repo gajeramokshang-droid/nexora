@@ -7,19 +7,27 @@
     "scheme": "nexora",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F4F3FF",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#7C4DFF"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.nexora.app"
     },
     "android": {
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#7C4DFF"
       },
       "package": "com.nexora.app"
     },
     "web": {
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
@@ -30,6 +38,11 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": ""
+      }
     }
   }
 }
