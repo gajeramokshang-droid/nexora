@@ -4,6 +4,7 @@ import { createApp } from './app';
 import { env } from './config/env';
 import { setSocketServer } from './lib/socket';
 import { verifyAccessToken } from './utils/jwt';
+import { autoSeedIfEmpty } from './lib/autoSeed';
 
 const app = createApp();
 const server = http.createServer(app);
@@ -53,4 +54,6 @@ setSocketServer(io);
 server.listen(env.port, () => {
   console.log(`NEXORA API & Socket.io running at http://localhost:${env.port}/api`);
   console.log(`Swagger Docs available at http://localhost:${env.port}/api/docs`);
+  // Auto-seed database if empty (runs on every deploy safely)
+  autoSeedIfEmpty();
 });
