@@ -1,12 +1,39 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Tabs } from 'expo-router';
+import { Tabs, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
 import { COLORS, RADII } from '../../src/theme/tokens';
 
+type IoniconName = keyof typeof Ionicons.glyphMap;
+
+function TabIcon({
+  name,
+  focusedName,
+  focused,
+}: {
+  name: IoniconName;
+  focusedName: IoniconName;
+  focused: boolean;
+}) {
+  return (
+    <View style={[tabStyles.wrap, focused && tabStyles.wrapActive]}>
+      <Ionicons
+        name={focused ? focusedName : name}
+        size={22}
+        color={focused ? COLORS.primary : COLORS.textSecondary}
+      />
+      {focused && <View style={tabStyles.dot} />}
+    </View>
+  );
+}
+
 export default function TabsLayout() {
   const { setQuickActionOpen } = useAuth();
+  const pathname = usePathname();
+
+  // Hide the FAB on Events and Referrals screens — they have their own primary actions
+  const hideFab = pathname.includes('/events') || pathname.includes('/referrals');
 
   return (
     <View style={styles.root}>
@@ -14,17 +41,18 @@ export default function TabsLayout() {
         screenOptions={{
           headerShown: false,
           tabBarStyle: styles.tabBar,
+          tabBarShowLabel: true,
           tabBarActiveTintColor: COLORS.primary,
-          tabBarInactiveTintColor: COLORS.textPlaceholder,
-          tabBarLabelStyle: styles.tabLabel,
+          tabBarInactiveTintColor: COLORS.textSecondary,
+          tabBarLabelStyle: styles.label,
         }}
       >
         <Tabs.Screen
           name="home"
           options={{
             title: 'Home',
-            tabBarIcon: ({ color, focused }) => (
-              <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={String(color)} />
+            tabBarIcon: ({ focused }) => (
+              <TabIcon name="home-outline" focusedName="home" focused={focused} />
             ),
           }}
         />
@@ -32,27 +60,18 @@ export default function TabsLayout() {
           name="network"
           options={{
             title: 'Network',
-            tabBarIcon: ({ color, focused }) => (
-              <Ionicons name={focused ? 'people' : 'people-outline'} size={22} color={String(color)} />
+            tabBarIcon: ({ focused }) => (
+              <TabIcon name="people-outline" focusedName="people" focused={focused} />
             ),
           }}
         />
-        <Tabs.Screen
-          name="quick-action"
-          options={{
-            href: null,
-          }}
-        />
+        <Tabs.Screen name="quick-action" options={{ href: null }} />
         <Tabs.Screen
           name="referrals"
           options={{
             title: 'Referrals',
-            tabBarIcon: ({ color, focused }) => (
-              <Ionicons
-                name={focused ? 'git-compare' : 'git-compare-outline'}
-                size={22}
-                color={String(color)}
-              />
+            tabBarIcon: ({ focused }) => (
+              <TabIcon name="git-compare-outline" focusedName="git-compare" focused={focused} />
             ),
           }}
         />
@@ -60,8 +79,8 @@ export default function TabsLayout() {
           name="events"
           options={{
             title: 'Events',
-            tabBarIcon: ({ color, focused }) => (
-              <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={22} color={String(color)} />
+            tabBarIcon: ({ focused }) => (
+              <TabIcon name="calendar-outline" focusedName="calendar" focused={focused} />
             ),
           }}
         />
@@ -69,57 +88,86 @@ export default function TabsLayout() {
           name="profile"
           options={{
             title: 'Profile',
-            tabBarIcon: ({ color, focused }) => (
-              <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={String(color)} />
+            tabBarIcon: ({ focused }) => (
+              <TabIcon name="person-outline" focusedName="person" focused={focused} />
             ),
           }}
         />
       </Tabs>
 
-      {/* Floating Quick Action Trigger */}
-      <Pressable
-        accessibilityLabel="Quick actions"
-        onPress={() => setQuickActionOpen(true)}
-        style={({ pressed }) => [styles.fab, pressed && { opacity: 0.9, transform: [{ scale: 0.96 }] }]}
-      >
-        <Ionicons name="add" size={26} color={COLORS.navyDeep} />
-      </Pressable>
+      {/* Floating Action Button — hidden on Events + Referrals */}
+      {!hideFab && (
+        <Pressable
+          accessibilityLabel="Quick actions"
+          onPress={() => setQuickActionOpen(true)}
+          style={({ pressed }) => [
+            styles.fab,
+            pressed && { transform: [{ scale: 0.92 }], opacity: 0.9 },
+          ]}
+        >
+          <Ionicons name="add" size={28} color={COLORS.white} />
+        </Pressable>
+      )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
+const tabStyles = StyleSheet.create({
+  wrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 44,
+    height: 32,
+    borderRadius: 10,
+    position: 'relative',
   },
+  wrapActive: {
+    backgroundColor: COLORS.primarySoft,
+  },
+  dot: {
+    position: 'absolute',
+    bottom: -5,
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.primary,
+  },
+});
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: COLORS.background },
   tabBar: {
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.white,
     borderTopColor: COLORS.border,
     borderTopWidth: 1,
-    height: 66,
-    paddingBottom: 9,
-    paddingTop: 7,
+    height: 68,
+    paddingBottom: 10,
+    paddingTop: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 10,
+    elevation: 12,
   },
-  tabLabel: {
-    fontSize: 11,
-    fontWeight: '700',
+  label: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    marginTop: 2,
   },
   fab: {
     position: 'absolute',
-    right: 16,
-    bottom: 80,
-    width: 50,
-    height: 50,
+    right: 20,
+    bottom: 82,
+    width: 52,
+    height: 52,
     borderRadius: RADII.pill,
-    backgroundColor: COLORS.accent,
-    borderWidth: 2,
-    borderColor: COLORS.card,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#091B36',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.40,
+    shadowRadius: 14,
+    elevation: 10,
   },
 });

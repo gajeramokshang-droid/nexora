@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import QRCode from 'react-native-qrcode-svg';
 import { EventDTO } from '@nexora/shared';
 import { apiRequest } from '../../src/services/api';
@@ -20,7 +21,6 @@ import {
   ObsidianButton,
   PillInput,
   SecondaryButton,
-  SmokyBackground,
   StateView,
 } from '../../src/components/UI';
 
@@ -136,8 +136,7 @@ export default function EventsScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <SmokyBackground />
-      <AppHeader title="Meetings & Joint Events" />
+      <AppHeader title="Events" />
       <ScrollView contentContainerStyle={styles.scroll}>
         <BannerMessage type="success" message={success} />
 
@@ -206,27 +205,60 @@ export default function EventsScreen() {
                   )}
 
                 <View style={styles.actionsRow}>
-                  <ObsidianButton
-                    label={ev.hasRsvped ? 'RSVP Confirmed ✓' : 'RSVP Now'}
+                  <Pressable
                     onPress={() => handleRsvp(ev.id, ev.title)}
-                    style={{ flex: 1, paddingVertical: 10 }}
-                  />
-                  <SecondaryButton
-                    label="Visitor QR"
+                    style={[styles.actionPill, styles.actionPillPrimary]}
+                  >
+                    <Ionicons
+                      name={ev.hasRsvped ? 'checkmark-circle' : 'calendar-outline'}
+                      size={14}
+                      color={COLORS.white}
+                    />
+                    <Text style={styles.actionPillTextPrimary} numberOfLines={1}>
+                      {ev.hasRsvped ? 'Going ✓' : 'RSVP'}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
                     onPress={() => {
                       setSelectedEvent(ev);
                       setGeneratedPass(null);
                       setVisitorModalOpen(true);
                     }}
-                    style={{ flex: 1 }}
-                  />
-                  <SecondaryButton
-                    label={ev.checkedIn ? 'Checked In ✓' : 'Check-In'}
+                    style={[styles.actionPill, styles.actionPillSecondary]}
+                  >
+                    <Ionicons name="qr-code-outline" size={14} color={COLORS.primary} />
+                    <Text style={styles.actionPillTextSecondary} numberOfLines={1}>
+                      Visitor QR
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
                     onPress={() => {
                       setSelectedEvent(ev);
                       setCheckInModalOpen(true);
                     }}
-                  />
+                    style={[
+                      styles.actionPill,
+                      styles.actionPillSecondary,
+                      ev.checkedIn && styles.actionPillDone,
+                    ]}
+                  >
+                    <Ionicons
+                      name={ev.checkedIn ? 'checkmark-done' : 'scan-outline'}
+                      size={14}
+                      color={ev.checkedIn ? COLORS.accentDark : COLORS.primary}
+                    />
+                    <Text
+                      style={[
+                        styles.actionPillTextSecondary,
+                        ev.checkedIn && { color: COLORS.accentDark },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {ev.checkedIn ? 'Checked In' : 'Check-In'}
+                    </Text>
+                  </Pressable>
                 </View>
               </Card>
             ))}
@@ -380,7 +412,47 @@ const styles = StyleSheet.create({
   loc: { fontSize: 12, color: COLORS.textSecondary, marginTop: 3 },
   desc: { fontSize: 13, color: COLORS.textSecondary, lineHeight: 19 },
   commTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  actionsRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  actionsRow: { flexDirection: 'row', gap: 7, marginTop: 12 },
+  actionPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 9,
+    paddingHorizontal: 6,
+    borderRadius: RADII.pill,
+    minWidth: 0,
+  },
+  actionPillPrimary: {
+    backgroundColor: COLORS.primary,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.28,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  actionPillSecondary: {
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: `${COLORS.primary}30`,
+  },
+  actionPillDone: {
+    backgroundColor: COLORS.accentSoft,
+    borderColor: `${COLORS.accentDark}30`,
+  },
+  actionPillTextPrimary: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.white,
+    flexShrink: 1,
+  },
+  actionPillTextSecondary: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+    flexShrink: 1,
+  },
   modalBackdrop: {
     flex: 1,
     justifyContent: 'flex-end',

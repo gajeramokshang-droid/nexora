@@ -139,7 +139,7 @@ export default function FeedsScreen() {
         <View style={styles.topAction}>
           <ObsidianButton
             label="+ Share Business Win"
-            onPress={() => setQuickActionOpen(true)}
+            onPress={() => setQuickActionOpen(true, 'FEED')}
           />
         </View>
         <BannerMessage type="success" message={feedback} />

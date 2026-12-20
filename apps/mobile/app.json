@@ -6,21 +6,30 @@
     "orientation": "portrait",
     "scheme": "nexora",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F7F6F2",
+    "backgroundColor": "#F4F3FF",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.nexora.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#111111"
-      }
+        "backgroundColor": "#7C4DFF"
+      },
+      "package": "com.nexora.app"
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "output": "single"
     },
     "plugins": [
       "expo-router",
-      "expo-font"
-    ]
+      [
+        "expo-font",
+        {}
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

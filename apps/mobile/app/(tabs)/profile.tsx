@@ -484,6 +484,18 @@ export default function ProfileScreen() {
             ))}
           </View>
 
+          {/* ── Logout Button ──────────────────────── */}
+          <Pressable
+            onPress={handleLogout}
+            style={({ pressed }) => [styles.logoutBtn, pressed && { opacity: 0.82 }]}
+          >
+            <View style={styles.logoutIconWrap}>
+              <Ionicons name="log-out-outline" size={20} color="#E11D48" />
+            </View>
+            <Text style={styles.logoutText}>Log Out</Text>
+            <Ionicons name="chevron-forward" size={16} color="#E11D48" style={{ opacity: 0.6 }} />
+          </Pressable>
+
           {/* My Communities Strip */}
           <View style={styles.commHeader}>
             <View style={styles.commTitleRow}>
@@ -1223,6 +1235,34 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: COLORS.textSecondary,
     marginTop: 1,
+  },
+
+  /* Logout Button */
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFF1F2',
+    borderRadius: RADII.md,
+    borderWidth: 1.5,
+    borderColor: '#FECDD3',
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    marginBottom: 18,
+  },
+  logoutIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFE4E6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoutText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#E11D48',
   },
 
   /* My Communities Strip */

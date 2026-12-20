@@ -293,28 +293,46 @@ export interface AuthSessionResponse {
 }
 
 /**
- * NEXORA Design Tokens — Executive Navy, Warm Gold & Crisp Slate Aesthetic
+ * NEXORA Design Tokens — Clean White + Violet/Purple Aesthetic
+ *
+ * Inspired by modern fintech / networking apps:
+ *  • Background   — Pure white (#FFFFFF) with a soft lavender page tint (#F4F3FF)
+ *  • Card         — White (#FFFFFF) with subtle shadow — crisp, clean surfaces
+ *  • Primary      — Vivid violet (#7C4DFF) — buttons, active states, highlights
+ *  • Primary dark — (#5E35B1) — pressed/hover darken
+ *  • Primary soft — (#EDE7FF) — tinted backgrounds, icon pads
+ *  • Accent       — Emerald green (#00C853) — success, positive values
+ *  • Coral        — (#FF5252) — negative values, errors
+ *  • Text dark    — (#1A1A2E) — primary body copy
+ *  • Text mid     — (#6B7280) — secondary / subdued labels
+ *  • Border       — (#E5E7EB) — subtle card borders
  */
 export const NEXORA_COLORS = {
-  background: '#F4F7FB',
+  background: '#F4F3FF',
   card: '#FFFFFF',
-  border: '#E3EAF3',
-  primary: '#0F2A52',
-  navyDeep: '#091B36',
-  navyMid: '#183C73',
-  navySoft: '#EBF1FA',
-  accent: '#F2B84B',
-  accentDark: '#C88D1E',
-  accentSoft: '#FFF6E3',
-  secondarySurface: '#EDF2F8',
-  textPrimary: '#0F223D',
-  textSecondary: '#5F6E82',
-  textPlaceholder: '#94A3B8',
-  mintBg: '#E6F5EC',
-  mintText: '#177245',
-  roseBg: '#FDECEC',
-  roseText: '#B91C1C',
-  slateBg: '#EAF0F7',
-  slateText: '#3B5270',
+  border: '#E5E7EB',
+  primary: '#7C4DFF',
+  primaryDark: '#5E35B1',
+  primarySoft: '#EDE7FF',
+  navyDeep: '#1A1A2E',
+  navyMid: '#3D2B8C',
+  navySoft: '#F0EDFF',
+  accent: '#00C853',
+  accentDark: '#00962E',
+  accentSoft: '#E6FAF0',
+  coral: '#FF5252',
+  coralSoft: '#FFF0F0',
+  secondarySurface: '#F9F9FF',
+  textPrimary: '#1A1A2E',
+  textSecondary: '#6B7280',
+  textPlaceholder: '#9CA3AF',
+  mintBg: '#E6FAF0',
+  mintText: '#00962E',
+  roseBg: '#FFF0F0',
+  roseText: '#FF5252',
+  slateBg: '#F0EDFF',
+  slateText: '#7C4DFF',
   white: '#FFFFFF',
+  gradientStart: '#7C4DFF',
+  gradientEnd: '#B388FF',
 } as const;

@@ -11,82 +11,35 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { COLORS, RADII, SPACING } from '../theme/tokens';
-import { Badge } from './UI';
+
+type IoniconName = keyof typeof Ionicons.glyphMap;
 
 const DRAWER_ITEMS: Array<{
   label: string;
   subtitle: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IoniconName;
   route: string;
+  color: string;
 }> = [
-  {
-    label: 'About NEXORA',
-    subtitle: '8-community mission & ecosystem',
-    icon: 'compass-outline',
-    route: '/(drawer)/about',
-  },
-  {
-    label: 'Networking Tips',
-    subtitle: '30–60s pitch guides & etiquette',
-    icon: 'bulb-outline',
-    route: '/(drawer)/networking-tips',
-  },
-  {
-    label: 'Blog & Insights',
-    subtitle: 'Thought leadership & bookmarks',
-    icon: 'newspaper-outline',
-    route: '/(drawer)/blog',
-  },
-  {
-    label: 'Contact Discovery',
-    subtitle: 'Privacy-enforced 8-community directory',
-    icon: 'people-circle-outline',
-    route: '/(drawer)/contact-discovery',
-  },
-  {
-    label: 'Feeds',
-    subtitle: 'Visual wins, showcases & hashtags',
-    icon: 'images-outline',
-    route: '/(drawer)/feeds',
-  },
-  {
-    label: 'Gallery',
-    subtitle: 'Chapter & joint summit albums',
-    icon: 'albums-outline',
-    route: '/(drawer)/gallery',
-  },
-  {
-    label: 'Member Experience',
-    subtitle: 'Testimonials & deal spotlights',
-    icon: 'star-outline',
-    route: '/(drawer)/member-experience',
-  },
-  {
-    label: 'Contact Us',
-    subtitle: 'Support, chapter routing & FAQ',
-    icon: 'chatbubble-ellipses-outline',
-    route: '/(drawer)/contact-us',
-  },
-  {
-    label: 'Careers',
-    subtitle: 'Shared 8-community job board',
-    icon: 'briefcase-outline',
-    route: '/(drawer)/careers',
-  },
+  { label: 'About NEXORA',       subtitle: '8-community mission & ecosystem',          icon: 'compass-outline',          route: '/(drawer)/about',              color: COLORS.primary },
+  { label: 'Networking Tips',    subtitle: '30–60s pitch guides & etiquette',           icon: 'bulb-outline',             route: '/(drawer)/networking-tips',    color: '#FF9800' },
+  { label: 'Blog & Insights',    subtitle: 'Thought leadership & bookmarks',            icon: 'newspaper-outline',        route: '/(drawer)/blog',               color: '#FF5252' },
+  { label: 'Contact Discovery',  subtitle: 'Privacy-enforced directory',               icon: 'people-circle-outline',    route: '/(drawer)/contact-discovery',  color: COLORS.primary },
+  { label: 'Feeds',              subtitle: 'Visual wins, showcases & hashtags',         icon: 'images-outline',           route: '/(drawer)/feeds',              color: '#00C853' },
+  { label: 'Gallery',            subtitle: 'Chapter & joint summit albums',             icon: 'albums-outline',           route: '/(drawer)/gallery',            color: '#FF9800' },
+  { label: 'Member Experience',  subtitle: 'Testimonials & deal spotlights',            icon: 'star-outline',             route: '/(drawer)/member-experience',  color: '#FFD700' },
+  { label: 'Contact Us',         subtitle: 'Support, chapter routing & FAQ',            icon: 'chatbubble-ellipses-outline', route: '/(drawer)/contact-us',      color: COLORS.primary },
+  { label: 'Careers',            subtitle: 'Shared 8-community job board',              icon: 'briefcase-outline',        route: '/(drawer)/careers',            color: '#FF5252' },
 ];
 
-const LINKED_MODULES: Array<{
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  route: string;
-}> = [
-  { label: 'Marketplace & RFQs', icon: 'storefront-outline', route: '/linked/marketplace' },
-  { label: 'Messaging & Rooms', icon: 'chatbubbles-outline', route: '/linked/messaging' },
-  { label: 'Idea & Collaboration Wall', icon: 'sparkles-outline', route: '/linked/idea-wall' },
+const TOOLS: Array<{ label: string; icon: IoniconName; route: string }> = [
+  { label: 'Marketplace & RFQs',         icon: 'storefront-outline',  route: '/linked/marketplace' },
+  { label: 'Messaging & Rooms',           icon: 'chatbubbles-outline', route: '/linked/messaging'   },
+  { label: 'Idea & Collaboration Wall',   icon: 'sparkles-outline',    route: '/linked/idea-wall'   },
 ];
 
 export function DrawerOverlay() {
-  const { drawerOpen, setDrawerOpen, user } = useAuth();
+  const { drawerOpen, setDrawerOpen, user, logout } = useAuth();
   const router = useRouter();
 
   const navigate = (route: string) => {
@@ -102,89 +55,111 @@ export function DrawerOverlay() {
       onRequestClose={() => setDrawerOpen(false)}
     >
       <View style={styles.backdrop}>
+        {/* ── Drawer sheet ───────────────────────────── */}
         <View style={styles.sheet}>
-          <View style={styles.header}>
-            <View>
-              <Text style={styles.brand}>NEXORA</Text>
-              <Text style={styles.subBrand}>8-Community Cross-Network</Text>
+
+          {/* Header */}
+          <View style={styles.sheetHeader}>
+            <View style={styles.brandRow}>
+              <View style={styles.brandBadge}>
+                <Ionicons name="people" size={14} color={COLORS.white} />
+              </View>
+              <View>
+                <Text style={styles.brandName}>NEXORA</Text>
+                <Text style={styles.brandSub}>8-Community Bridge</Text>
+              </View>
             </View>
-            <Pressable
-              onPress={() => setDrawerOpen(false)}
-              style={styles.closeBtn}
-            >
-              <Ionicons name="close" size={20} color={COLORS.primary} />
+            <Pressable style={styles.closeBtn} onPress={() => setDrawerOpen(false)}>
+              <Ionicons name="close" size={19} color={COLORS.textPrimary} />
             </Pressable>
           </View>
 
+          {/* Member passport pill */}
           {user?.profile && (
-            <View style={styles.passportPill}>
-              <Text style={styles.memberName}>{user.profile.fullName}</Text>
-              <Text style={styles.memberMeta}>
-                {user.profile.businessName} • {user.profile.communityName}
-              </Text>
-              <View style={{ marginTop: 6 }}>
-                <Badge label={user.profile.chapterName} tone="mint" />
+            <View style={styles.passport}>
+              <View style={styles.passportAvatar}>
+                <Text style={styles.passportInitials}>
+                  {user.profile.fullName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                </Text>
+              </View>
+              <View style={styles.passportInfo}>
+                <Text style={styles.passportName}>{user.profile.fullName}</Text>
+                <Text style={styles.passportMeta} numberOfLines={1}>
+                  {user.profile.businessName} • {user.profile.communityName}
+                </Text>
+                <View style={styles.chapterPill}>
+                  <Text style={styles.chapterPillText}>{user.profile.chapterName}</Text>
+                </View>
               </View>
             </View>
           )}
 
-          <ScrollView showsVerticalScrollIndicator={false}>
-            <Text style={styles.sectionTitle}>COMMUNITY HUB</Text>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+            {/* Community Hub section */}
+            <Text style={styles.sectionLabel}>COMMUNITY HUB</Text>
             {DRAWER_ITEMS.map((item) => (
               <Pressable
                 key={item.route}
                 onPress={() => navigate(item.route)}
-                style={({ pressed }) => [
-                  styles.navRow,
-                  pressed && { backgroundColor: COLORS.secondarySurface },
-                ]}
+                style={({ pressed }) => [styles.navRow, pressed && styles.navRowPressed]}
               >
-                <View style={styles.navIcon}>
-                  <Ionicons name={item.icon} size={18} color={COLORS.primary} />
+                <View style={[styles.navIcon, { backgroundColor: item.color + '18' }]}>
+                  <Ionicons name={item.icon} size={17} color={item.color} />
                 </View>
-                <View style={styles.navTextWrap}>
+                <View style={styles.navText}>
                   <Text style={styles.navLabel}>{item.label}</Text>
                   <Text style={styles.navSub}>{item.subtitle}</Text>
                 </View>
-                <Ionicons
-                  name="chevron-forward"
-                  size={16}
-                  color={COLORS.textPlaceholder}
-                />
+                <Ionicons name="chevron-forward" size={15} color={COLORS.textPlaceholder} />
               </Pressable>
             ))}
 
-            <Text style={[styles.sectionTitle, { marginTop: 18 }]}>
-              COLLABORATION TOOLS
-            </Text>
-            {LINKED_MODULES.map((item) => (
+            {/* Tools section */}
+            <Text style={[styles.sectionLabel, { marginTop: 20 }]}>COLLABORATION TOOLS</Text>
+            {TOOLS.map((item) => (
               <Pressable
                 key={item.route}
                 onPress={() => navigate(item.route)}
-                style={({ pressed }) => [
-                  styles.navRow,
-                  pressed && { backgroundColor: COLORS.secondarySurface },
-                ]}
+                style={({ pressed }) => [styles.navRow, pressed && styles.navRowPressed]}
               >
-                <View style={[styles.navIcon, { backgroundColor: COLORS.primary }]}>
-                  <Ionicons name={item.icon} size={17} color={COLORS.white} />
+                <View style={[styles.navIcon, { backgroundColor: COLORS.primarySoft }]}>
+                  <Ionicons name={item.icon} size={17} color={COLORS.primary} />
                 </View>
-                <View style={styles.navTextWrap}>
+                <View style={styles.navText}>
                   <Text style={styles.navLabel}>{item.label}</Text>
                 </View>
-                <Ionicons
-                  name="chevron-forward"
-                  size={16}
-                  color={COLORS.textPlaceholder}
-                />
+                <Ionicons name="chevron-forward" size={15} color={COLORS.textPlaceholder} />
               </Pressable>
             ))}
+
+            {/* Admin Console */}
+            <Pressable
+              onPress={() => navigate('/admin')}
+              style={({ pressed }) => [styles.navRow, pressed && styles.navRowPressed, { marginTop: 12 }]}
+            >
+              <View style={[styles.navIcon, { backgroundColor: COLORS.primary + '18' }]}>
+                <Ionicons name="shield-checkmark-outline" size={17} color={COLORS.primary} />
+              </View>
+              <View style={styles.navText}>
+                <Text style={styles.navLabel}>Admin Console</Text>
+                <Text style={styles.navSub}>Manage events & settings</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={15} color={COLORS.textPlaceholder} />
+            </Pressable>
+
+            {/* Sign out */}
+            <Pressable
+              onPress={async () => { setDrawerOpen(false); await logout(); router.replace('/(auth)/login'); }}
+              style={({ pressed }) => [styles.signOutBtn, pressed && { opacity: 0.8 }]}
+            >
+              <Ionicons name="log-out-outline" size={17} color={COLORS.roseText} />
+              <Text style={styles.signOutText}>Sign Out</Text>
+            </Pressable>
           </ScrollView>
         </View>
-        <Pressable
-          style={styles.dismissArea}
-          onPress={() => setDrawerOpen(false)}
-        />
+
+        {/* Dismiss area */}
+        <Pressable style={styles.dismissArea} onPress={() => setDrawerOpen(false)} />
       </View>
     </Modal>
   );
@@ -194,99 +169,112 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     flexDirection: 'row',
-    backgroundColor: 'rgba(17,17,17,0.45)',
+    backgroundColor: 'rgba(26,26,46,0.40)',
   },
   sheet: {
-    width: '84%',
-    maxWidth: 340,
-    backgroundColor: COLORS.background,
-    paddingTop: 48,
-    paddingHorizontal: SPACING.md,
-    paddingBottom: SPACING.lg,
+    width: '82%',
+    maxWidth: 320,
+    backgroundColor: COLORS.white,
+    paddingTop: 52,
     borderTopRightRadius: RADII.xl,
     borderBottomRightRadius: RADII.xl,
+    shadowColor: '#000',
+    shadowOffset: { width: 4, height: 0 },
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    elevation: 20,
   },
-  dismissArea: {
-    flex: 1,
-  },
-  header: {
+  dismissArea: { flex: 1 },
+
+  /* Header */
+  sheetHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
-  },
-  brand: {
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: 2,
-    color: COLORS.primary,
-  },
-  subBrand: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-  },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: RADII.pill,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  passportPill: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 12,
+    paddingHorizontal: SPACING.md,
     marginBottom: 16,
   },
-  memberName: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.primary,
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandBadge: {
+    width: 32, height: 32, borderRadius: 10,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center', justifyContent: 'center',
   },
-  memberMeta: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 2,
+  brandName: {
+    fontSize: 16, fontWeight: '900',
+    letterSpacing: 2.0, color: COLORS.navyDeep,
   },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-    color: COLORS.textSecondary,
-    marginBottom: 8,
-    marginLeft: 4,
+  brandSub: { fontSize: 10, color: COLORS.textSecondary },
+  closeBtn: {
+    width: 34, height: 34, borderRadius: RADII.pill,
+    backgroundColor: COLORS.background,
+    borderWidth: 1, borderColor: COLORS.border,
+    alignItems: 'center', justifyContent: 'center',
   },
-  navRow: {
+
+  /* Passport */
+  passport: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: RADII.md,
-    gap: 10,
+    gap: 12,
+    marginHorizontal: SPACING.md,
+    marginBottom: 18,
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: RADII.lg,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: `${COLORS.primary}25`,
   },
-  navIcon: {
-    width: 34,
-    height: 34,
+  passportAvatar: {
+    width: 44, height: 44, borderRadius: 22,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  passportInitials: { fontSize: 15, fontWeight: '800', color: COLORS.white },
+  passportInfo: { flex: 1, gap: 2 },
+  passportName: { fontSize: 14, fontWeight: '700', color: COLORS.navyDeep },
+  passportMeta: { fontSize: 11, color: COLORS.textSecondary },
+  chapterPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.white,
+    paddingHorizontal: 8, paddingVertical: 3,
     borderRadius: RADII.pill,
-    backgroundColor: COLORS.secondarySurface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    marginTop: 3,
+    borderWidth: 1, borderColor: `${COLORS.primary}30`,
   },
-  navTextWrap: {
-    flex: 1,
+  chapterPillText: { fontSize: 10, fontWeight: '700', color: COLORS.primary },
+
+  /* Nav rows */
+  scrollContent: {
+    paddingHorizontal: SPACING.md,
+    paddingBottom: 32,
   },
-  navLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.primary,
+  sectionLabel: {
+    fontSize: 10.5, fontWeight: '700',
+    letterSpacing: 1.1, color: COLORS.textSecondary,
+    marginBottom: 6, marginLeft: 2,
   },
-  navSub: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
+  navRow: {
+    flexDirection: 'row', alignItems: 'center',
+    paddingVertical: 9, paddingHorizontal: 8,
+    borderRadius: RADII.md, gap: 10, marginBottom: 2,
   },
+  navRowPressed: { backgroundColor: COLORS.background },
+  navIcon: {
+    width: 34, height: 34, borderRadius: 11,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  navText: { flex: 1 },
+  navLabel: { fontSize: 13.5, fontWeight: '700', color: COLORS.textPrimary },
+  navSub:   { fontSize: 11, color: COLORS.textSecondary, marginTop: 1 },
+
+  /* Sign out */
+  signOutBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    paddingVertical: 11, paddingHorizontal: 10,
+    borderRadius: RADII.md, marginTop: 16,
+    backgroundColor: COLORS.roseBg,
+    borderWidth: 1, borderColor: `${COLORS.roseText}25`,
+  },
+  signOutText: { fontSize: 14, fontWeight: '700', color: COLORS.roseText },
 });

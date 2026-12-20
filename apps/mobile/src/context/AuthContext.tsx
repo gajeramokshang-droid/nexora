@@ -18,7 +18,8 @@ interface AuthContextValue {
   drawerOpen: boolean;
   setDrawerOpen: (open: boolean) => void;
   quickActionOpen: boolean;
-  setQuickActionOpen: (open: boolean) => void;
+  quickActionInitialMode: string;
+  setQuickActionOpen: (open: boolean, initialMode?: string) => void;
   setSession: (session: AuthSessionResponse) => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
   logout: () => Promise<void>;
@@ -30,7 +31,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [quickActionOpen, setQuickActionOpen] = useState(false);
+  const [quickActionOpen, setQuickActionOpenState] = useState(false);
+  const [quickActionInitialMode, setQuickActionInitialMode] = useState<string>('MENU');
+
+  const setQuickActionOpen = useCallback((open: boolean, initialMode?: string) => {
+    if (open) setQuickActionInitialMode(initialMode ?? 'MENU');
+    setQuickActionOpenState(open);
+  }, []);
 
   const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
     try {
@@ -47,9 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { accessToken } = await getStoredTokens();
       if (accessToken) {
         const me = await refreshUser();
-        if (!me) {
-          await clearTokens();
-        }
+        if (!me) await clearTokens();
       }
       setIsBootstrapping(false);
     })();
@@ -63,7 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     await clearTokens();
     setDrawerOpen(false);
-    setQuickActionOpen(false);
+    setQuickActionOpenState(false);
     setUser(null);
   }, []);
 
@@ -75,6 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         drawerOpen,
         setDrawerOpen,
         quickActionOpen,
+        quickActionInitialMode,
         setQuickActionOpen,
         setSession,
         refreshUser,

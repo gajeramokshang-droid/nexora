@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ActivityIndicator,
   Platform,
+  StatusBar,
   Pressable,
   StyleSheet,
   Text,
@@ -15,25 +16,37 @@ import { useRouter } from 'expo-router';
 import { COLORS, RADII, SPACING } from '../theme/tokens';
 import { useAuth } from '../context/AuthContext';
 
+/* ─────────────────────────────────────────────────────────────
+   GRADIENT BACKGROUND  — soft lavender-to-white page wash
+   On web uses CSS gradient; on native uses layered views
+───────────────────────────────────────────────────────────── */
 export function SmokyBackground() {
-  const webBlur = Platform.OS === 'web' ? ({ filter: 'blur(70px)' } as unknown as ViewStyle) : null;
-  const webGrad =
+  const webStyle =
     Platform.OS === 'web'
       ? ({
           backgroundImage:
-            'radial-gradient(circle at 14% 12%, rgba(15, 42, 82, 0.22) 0%, transparent 48%), radial-gradient(circle at 86% 34%, rgba(242, 184, 75, 0.24) 0%, transparent 46%), radial-gradient(circle at 25% 84%, rgba(92, 118, 178, 0.22) 0%, transparent 52%), linear-gradient(155deg, #EDF2F8 0%, #E7ECF5 52%, #F3EEE4 100%)',
+            'radial-gradient(ellipse at 15% 10%, rgba(124,77,255,0.10) 0%, transparent 55%), ' +
+            'radial-gradient(ellipse at 85% 20%, rgba(179,136,255,0.10) 0%, transparent 50%), ' +
+            'radial-gradient(ellipse at 10% 90%, rgba(0,200,83,0.06) 0%, transparent 45%), ' +
+            'linear-gradient(160deg, #F4F3FF 0%, #FAFAFE 60%, #FFFFFF 100%)',
         } as unknown as ViewStyle)
       : null;
 
   return (
-    <View pointerEvents="none" style={[styles.smokyWrap, webGrad]}>
-      <View style={[styles.smokeOrbNavy, webBlur]} />
-      <View style={[styles.smokeOrbGold, webBlur]} />
-      <View style={[styles.smokeOrbSlate, webBlur]} />
+    <View pointerEvents="none" style={[styles.bgWrap, webStyle]}>
+      {/* Soft violet orb — top left */}
+      <View style={styles.orbTopLeft} />
+      {/* Soft violet orb — top right */}
+      <View style={styles.orbTopRight} />
+      {/* Faint green accent — bottom */}
+      <View style={styles.orbBottom} />
     </View>
   );
 }
 
+/* ─────────────────────────────────────────────────────────────
+   APP HEADER
+───────────────────────────────────────────────────────────── */
 export function AppHeader({
   title,
   showBack = false,
@@ -53,6 +66,7 @@ export function AppHeader({
   return (
     <View style={styles.headerWrap}>
       <View style={styles.header}>
+        {/* Left */}
         <Pressable
           accessibilityLabel={showBack ? 'Go back' : 'Open menu'}
           onPress={() => (showBack ? router.back() : setDrawerOpen(true))}
@@ -60,39 +74,41 @@ export function AppHeader({
         >
           <Ionicons
             name={showBack ? 'arrow-back' : 'menu'}
-            size={21}
-            color={COLORS.primary}
+            size={20}
+            color={COLORS.textPrimary}
           />
         </Pressable>
 
+        {/* Centre */}
         <View style={styles.headerCenter}>
           {title ? (
             <Text style={styles.headerTitle} numberOfLines={1}>
               {title}
             </Text>
           ) : (
-            <View style={styles.brandStack}>
-              <View style={styles.brandMark}>
-                <View style={styles.brandIconBadge}>
-                  <Ionicons name="people" size={14} color={COLORS.white} />
-                </View>
-                <Text style={styles.brandText}>NEXORA</Text>
+            <View style={styles.brandRow}>
+              <View style={styles.brandBadge}>
+                <Ionicons name="people" size={13} color={COLORS.white} />
               </View>
-              <Text style={styles.brandTagline}>Connect • Collaborate • Grow</Text>
+              <View>
+                <Text style={styles.brandName}>NEXORA</Text>
+                <Text style={styles.brandTagline}>Invest • Track • Grow</Text>
+              </View>
             </View>
           )}
         </View>
 
+        {/* Right */}
         <View style={styles.headerRight}>
           <Pressable
             accessibilityLabel="Notifications"
             onPress={onBellPress || (() => router.push('/linked/messaging'))}
             style={styles.iconBtn}
           >
-            <Ionicons name="notifications-outline" size={20} color={COLORS.primary} />
+            <Ionicons name="notifications-outline" size={20} color={COLORS.textPrimary} />
             {unreadCount > 0 && (
-              <View style={styles.bellBadge}>
-                <Text style={styles.bellBadgeText}>
+              <View style={styles.notifDot}>
+                <Text style={styles.notifDotText}>
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </Text>
               </View>
@@ -100,20 +116,22 @@ export function AppHeader({
           </Pressable>
           {onSearchPress && (
             <Pressable
-              accessibilityLabel="Search network"
+              accessibilityLabel="Search"
               onPress={onSearchPress}
               style={styles.iconBtn}
             >
-              <Ionicons name="search-outline" size={20} color={COLORS.primary} />
+              <Ionicons name="search-outline" size={20} color={COLORS.textPrimary} />
             </Pressable>
           )}
         </View>
       </View>
-      <View style={styles.goldAccentLine} />
     </View>
   );
 }
 
+/* ─────────────────────────────────────────────────────────────
+   CARD  — white surface, soft shadow
+───────────────────────────────────────────────────────────── */
 export function Card({
   children,
   style,
@@ -127,7 +145,11 @@ export function Card({
     return (
       <Pressable
         onPress={onPress}
-        style={({ pressed }) => [styles.card, pressed && { opacity: 0.92 }, style]}
+        style={({ pressed }) => [
+          styles.card,
+          pressed && { opacity: 0.93, transform: [{ scale: 0.987 }] },
+          style,
+        ]}
       >
         {children}
       </Pressable>
@@ -136,6 +158,9 @@ export function Card({
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   PRIMARY BUTTON  — violet pill
+───────────────────────────────────────────────────────────── */
 export function ObsidianButton({
   label,
   onPress,
@@ -143,6 +168,7 @@ export function ObsidianButton({
   disabled = false,
   icon,
   style,
+  variant = 'primary',
 }: {
   label: string;
   onPress: () => void;
@@ -150,15 +176,20 @@ export function ObsidianButton({
   disabled?: boolean;
   icon?: keyof typeof Ionicons.glyphMap;
   style?: ViewStyle;
+  variant?: 'primary' | 'coral' | 'green';
 }) {
+  const bgMap = { primary: COLORS.primary, coral: COLORS.coral, green: COLORS.accent };
+  const bg = bgMap[variant];
+
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.primaryBtn,
+        { backgroundColor: bg },
         (disabled || loading) && styles.btnDisabled,
-        pressed && { opacity: 0.88 },
+        pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
         style,
       ]}
     >
@@ -166,7 +197,7 @@ export function ObsidianButton({
         <ActivityIndicator color={COLORS.white} size="small" />
       ) : (
         <View style={styles.btnInner}>
-          {icon && <Ionicons name={icon} size={17} color={COLORS.white} />}
+          {icon && <Ionicons name={icon} size={16} color={COLORS.white} />}
           <Text style={styles.primaryBtnText}>{label}</Text>
         </View>
       )}
@@ -174,6 +205,9 @@ export function ObsidianButton({
   );
 }
 
+/* ─────────────────────────────────────────────────────────────
+   SECONDARY BUTTON  — outlined/ghost
+───────────────────────────────────────────────────────────── */
 export function SecondaryButton({
   label,
   onPress,
@@ -190,27 +224,32 @@ export function SecondaryButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.secondaryBtn,
-        pressed && { opacity: 0.85 },
+        pressed && { opacity: 0.82, transform: [{ scale: 0.98 }] },
         style,
       ]}
     >
       <View style={styles.btnInner}>
-        {icon && <Ionicons name={icon} size={16} color={COLORS.primary} />}
+        {icon && <Ionicons name={icon} size={15} color={COLORS.primary} />}
         <Text style={styles.secondaryBtnText}>{label}</Text>
       </View>
     </Pressable>
   );
 }
 
-export type BadgeTone = 'mint' | 'rose' | 'slate' | 'obsidian' | 'cream';
+/* ─────────────────────────────────────────────────────────────
+   BADGE
+───────────────────────────────────────────────────────────── */
+export type BadgeTone = 'mint' | 'rose' | 'slate' | 'obsidian' | 'cream' | 'violet' | 'green';
 
 export function Badge({ label, tone = 'slate' }: { label: string; tone?: BadgeTone }) {
   const palette: Record<BadgeTone, { bg: string; text: string }> = {
-    mint: { bg: COLORS.mintBg, text: COLORS.mintText },
-    rose: { bg: COLORS.roseBg, text: COLORS.roseText },
-    slate: { bg: COLORS.slateBg, text: COLORS.slateText },
-    obsidian: { bg: COLORS.primary, text: COLORS.white },
-    cream: { bg: COLORS.secondarySurface, text: COLORS.textPrimary },
+    mint:    { bg: COLORS.mintBg,       text: COLORS.mintText },
+    rose:    { bg: COLORS.roseBg,       text: COLORS.roseText },
+    slate:   { bg: COLORS.slateBg,      text: COLORS.slateText },
+    obsidian:{ bg: COLORS.navyDeep,     text: COLORS.white },
+    cream:   { bg: COLORS.secondarySurface, text: COLORS.textPrimary },
+    violet:  { bg: COLORS.primarySoft,  text: COLORS.primary },
+    green:   { bg: COLORS.accentSoft,   text: COLORS.accentDark },
   };
   const { bg, text } = palette[tone];
   return (
@@ -220,6 +259,9 @@ export function Badge({ label, tone = 'slate' }: { label: string; tone?: BadgeTo
   );
 }
 
+/* ─────────────────────────────────────────────────────────────
+   PILL INPUT  — clean light field
+───────────────────────────────────────────────────────────── */
 export function PillInput({
   label,
   error,
@@ -236,7 +278,7 @@ export function PillInput({
         style={[
           styles.input,
           multiline && styles.inputMultiline,
-          error ? styles.inputErrorBorder : null,
+          error ? styles.inputError : null,
           style,
         ]}
         {...rest}
@@ -246,6 +288,9 @@ export function PillInput({
   );
 }
 
+/* ─────────────────────────────────────────────────────────────
+   BANNER MESSAGE
+───────────────────────────────────────────────────────────── */
 export function BannerMessage({
   type,
   message,
@@ -259,26 +304,25 @@ export function BannerMessage({
     <View
       style={[
         styles.banner,
-        { backgroundColor: isError ? COLORS.roseBg : COLORS.mintBg },
+        { backgroundColor: isError ? COLORS.roseBg : COLORS.mintBg,
+          borderLeftColor: isError ? COLORS.roseText : COLORS.mintText },
       ]}
     >
       <Ionicons
         name={isError ? 'alert-circle' : 'checkmark-circle'}
-        size={18}
+        size={17}
         color={isError ? COLORS.roseText : COLORS.mintText}
       />
-      <Text
-        style={[
-          styles.bannerText,
-          { color: isError ? COLORS.roseText : COLORS.mintText },
-        ]}
-      >
+      <Text style={[styles.bannerText, { color: isError ? COLORS.roseText : COLORS.mintText }]}>
         {message}
       </Text>
     </View>
   );
 }
 
+/* ─────────────────────────────────────────────────────────────
+   STATE VIEW
+───────────────────────────────────────────────────────────── */
 export function StateView({
   loading,
   error,
@@ -300,40 +344,37 @@ export function StateView({
     return (
       <View style={styles.stateBox}>
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.stateSubtitle}>Loading NEXORA data...</Text>
+        <Text style={styles.stateSub}>Loading…</Text>
       </View>
     );
   }
-
   if (error) {
     return (
       <Card style={styles.stateCard}>
         <Ionicons name="cloud-offline-outline" size={32} color={COLORS.roseText} />
         <Text style={styles.stateTitle}>Could not load content</Text>
-        <Text style={styles.stateSubtitle}>{error}</Text>
+        <Text style={styles.stateSub}>{error}</Text>
         {onRetry && (
           <ObsidianButton label="Retry" onPress={onRetry} style={{ marginTop: 12 }} />
         )}
       </Card>
     );
   }
-
   if (empty) {
     return (
       <Card style={styles.stateCard}>
         <Ionicons name="layers-outline" size={32} color={COLORS.textSecondary} />
         <Text style={styles.stateTitle}>{emptyTitle}</Text>
-        <Text style={styles.stateSubtitle}>{emptySubtitle}</Text>
+        <Text style={styles.stateSub}>{emptySubtitle}</Text>
       </Card>
     );
   }
-
   return <>{children}</>;
 }
 
-/**
- * Strictly renders contact fields ONLY when permitted by the member's visibilityScope.
- */
+/* ─────────────────────────────────────────────────────────────
+   VISIBILITY GATED CONTACT
+───────────────────────────────────────────────────────────── */
 export function VisibilityGatedContact({
   phone,
   email,
@@ -348,46 +389,119 @@ export function VisibilityGatedContact({
   return (
     <View style={styles.contactBox}>
       <View style={styles.contactRow}>
-        <Ionicons name="call-outline" size={16} color={COLORS.textSecondary} />
+        <View style={[styles.contactIcon, { backgroundColor: COLORS.primarySoft }]}>
+          <Ionicons name="call-outline" size={14} color={COLORS.primary} />
+        </View>
         {isPhoneVisible && phone ? (
-          <Text style={styles.contactValue}>{phone}</Text>
+          <Text style={styles.contactVal}>{phone}</Text>
         ) : (
-          <Text style={styles.contactHidden}>Phone hidden by member privacy scope</Text>
+          <Text style={styles.contactHidden}>Phone hidden by privacy scope</Text>
         )}
       </View>
       <View style={styles.contactRow}>
-        <Ionicons name="mail-outline" size={16} color={COLORS.textSecondary} />
+        <View style={[styles.contactIcon, { backgroundColor: COLORS.accentSoft }]}>
+          <Ionicons name="mail-outline" size={14} color={COLORS.accentDark} />
+        </View>
         {isEmailVisible && email ? (
-          <Text style={styles.contactValue}>{email}</Text>
+          <Text style={styles.contactVal}>{email}</Text>
         ) : (
-          <Text style={styles.contactHidden}>Email hidden by member privacy scope</Text>
+          <Text style={styles.contactHidden}>Email hidden by privacy scope</Text>
         )}
       </View>
     </View>
   );
 }
 
+/* ─────────────────────────────────────────────────────────────
+   STYLES
+───────────────────────────────────────────────────────────── */
 const styles = StyleSheet.create({
+  /* Background */
+  bgWrap: {
+    position: 'absolute',
+    top: 0, right: 0, bottom: 0, left: 0,
+    backgroundColor: COLORS.background,
+    overflow: 'hidden',
+  },
+  orbTopLeft: {
+    position: 'absolute',
+    top: -120, left: -100,
+    width: 380, height: 380,
+    borderRadius: 190,
+    backgroundColor: 'rgba(124,77,255,0.08)',
+  },
+  orbTopRight: {
+    position: 'absolute',
+    top: -60, right: -100,
+    width: 300, height: 300,
+    borderRadius: 150,
+    backgroundColor: 'rgba(179,136,255,0.07)',
+  },
+  orbBottom: {
+    position: 'absolute',
+    bottom: -80, left: -40,
+    width: 280, height: 280,
+    borderRadius: 140,
+    backgroundColor: 'rgba(0,200,83,0.05)',
+  },
+
+  /* Header */
   headerWrap: {
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.white,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 3,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: SPACING.md,
-    paddingVertical: 11,
-    backgroundColor: COLORS.card,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) + 10 : 12,
+    paddingBottom: 12,
+    gap: 8,
   },
-  goldAccentLine: {
-    height: 2,
-    backgroundColor: COLORS.accent,
-    opacity: 0.55,
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  brandBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandName: {
+    fontSize: 16,
+    fontWeight: '900',
+    letterSpacing: 1.6,
+    color: COLORS.navyDeep,
+    lineHeight: 18,
+  },
+  brandTagline: {
+    fontSize: 9,
+    color: COLORS.textSecondary,
+    letterSpacing: 0.3,
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   iconBtn: {
     width: 38,
@@ -399,239 +513,141 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerCenter: {
-    flex: 1,
-    alignItems: 'center',
-    paddingHorizontal: 8,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  brandStack: {
-    alignItems: 'center',
-  },
-  brandMark: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  brandIconBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 7,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandText: {
-    fontSize: 17,
-    fontWeight: '900',
-    letterSpacing: 1.8,
-    color: COLORS.primary,
-  },
-  brandTagline: {
-    fontSize: 10,
-    fontStyle: 'italic',
-    color: COLORS.textSecondary,
-    marginTop: 1,
-  },
-  bellBadge: {
+  notifDot: {
     position: 'absolute',
-    top: -3,
-    right: -3,
-    minWidth: 17,
-    height: 17,
-    borderRadius: 9,
-    backgroundColor: '#E11D48',
+    top: 2,
+    right: 2,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: COLORS.coral,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
     borderWidth: 1.5,
-    borderColor: COLORS.card,
+    borderColor: COLORS.white,
   },
-  bellBadgeText: {
+  notifDotText: {
     color: COLORS.white,
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: '800',
   },
+
+  /* Card */
   card: {
-    backgroundColor: 'rgba(255, 255, 255, 0.93)',
+    backgroundColor: COLORS.white,
     borderRadius: RADII.lg,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: SPACING.md,
-    shadowColor: '#0F2A52',
+    shadowColor: '#7C4DFF',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOpacity: 0.07,
+    shadowRadius: 10,
+    elevation: 3,
   },
-  smokyWrap: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: '#E9EEF6',
-    overflow: 'hidden',
-  },
-  smokeOrbNavy: {
-    position: 'absolute',
-    top: -90,
-    left: -70,
-    width: 300,
-    height: 300,
-    borderRadius: 150,
-    backgroundColor: 'rgba(15, 42, 82, 0.16)',
-  },
-  smokeOrbGold: {
-    position: 'absolute',
-    top: 180,
-    right: -85,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: 'rgba(242, 184, 75, 0.20)',
-  },
-  smokeOrbSlate: {
-    position: 'absolute',
-    bottom: -70,
-    left: -40,
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-    backgroundColor: 'rgba(92, 118, 178, 0.18)',
-  },
+
+  /* Buttons */
   primaryBtn: {
-    backgroundColor: COLORS.primary,
+    borderRadius: RADII.pill,
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.28,
+    shadowRadius: 10,
+    elevation: 5,
+  },
+  secondaryBtn: {
     borderRadius: RADII.pill,
     paddingVertical: 13,
     paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: `${COLORS.primary}30`,
   },
-  secondaryBtn: {
-    backgroundColor: COLORS.secondarySurface,
-    borderRadius: RADII.pill,
-    paddingVertical: 11,
-    paddingHorizontal: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnDisabled: {
-    opacity: 0.5,
-  },
-  btnInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
+  btnDisabled: { opacity: 0.45, shadowOpacity: 0 },
+  btnInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   primaryBtnText: {
     color: COLORS.white,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
+    letterSpacing: 0.2,
   },
   secondaryBtnText: {
     color: COLORS.primary,
     fontSize: 14,
     fontWeight: '600',
   },
+
+  /* Badge */
   badge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: RADII.pill,
     alignSelf: 'flex-start',
   },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  inputGroup: {
-    marginBottom: 12,
-  },
+  badgeText: { fontSize: 11, fontWeight: '700' },
+
+  /* Input */
+  inputGroup: { marginBottom: 14 },
   inputLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.primary,
-    marginBottom: 6,
+    color: COLORS.textPrimary,
+    marginBottom: 7,
   },
   input: {
-    backgroundColor: COLORS.secondarySurface,
-    borderRadius: RADII.pill,
+    backgroundColor: COLORS.white,
+    borderRadius: RADII.md,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 13,
     fontSize: 14,
-    color: COLORS.primary,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    color: COLORS.textPrimary,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
   },
   inputMultiline: {
     borderRadius: RADII.md,
-    minHeight: 88,
+    minHeight: 90,
     textAlignVertical: 'top',
   },
-  inputErrorBorder: {
-    borderColor: COLORS.roseText,
-  },
-  inputErrorText: {
-    color: COLORS.roseText,
-    fontSize: 12,
-    marginTop: 4,
-    marginLeft: 8,
-  },
+  inputError: { borderColor: COLORS.roseText },
+  inputErrorText: { color: COLORS.roseText, fontSize: 12, marginTop: 4, marginLeft: 4 },
+
+  /* Banner */
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 9,
     padding: 12,
     borderRadius: RADII.md,
     marginBottom: 12,
+    borderLeftWidth: 3,
   },
-  bannerText: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-  },
+  bannerText: { flex: 1, fontSize: 13, fontWeight: '600' },
+
+  /* State */
   stateBox: {
-    paddingVertical: 48,
+    paddingVertical: 56,
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
+    gap: 12,
   },
-  stateCard: {
-    alignItems: 'center',
-    paddingVertical: 32,
-    gap: 8,
+  stateCard: { alignItems: 'center', paddingVertical: 36, gap: 10 },
+  stateTitle: { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary },
+  stateSub: { fontSize: 13, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 19 },
+
+  /* Contact */
+  contactBox: { gap: 9, marginTop: 10 },
+  contactRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  contactIcon: {
+    width: 28, height: 28, borderRadius: 9,
+    alignItems: 'center', justifyContent: 'center',
   },
-  stateTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  stateSubtitle: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-  },
-  contactBox: {
-    gap: 6,
-    marginTop: 8,
-  },
-  contactRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  contactValue: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.primary,
-  },
-  contactHidden: {
-    fontSize: 12,
-    fontStyle: 'italic',
-    color: COLORS.textPlaceholder,
-  },
+  contactVal: { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary },
+  contactHidden: { fontSize: 12, fontStyle: 'italic', color: COLORS.textPlaceholder },
 });

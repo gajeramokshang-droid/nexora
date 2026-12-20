@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -196,7 +198,7 @@ export default function ReferralsScreen() {
         {analytics && (
           <Card style={styles.summaryCard}>
             <View style={styles.summaryTop}>
-              <View>
+              <View style={{ flex: 1, paddingRight: 10 }}>
                 <Text style={styles.summaryEyebrow}>CLOSED BUSINESS (TYFCB)</Text>
                 <Text style={styles.summaryValue}>
                   ₹{analytics.totalTyfcb.toLocaleString('en-IN')}
@@ -376,94 +378,127 @@ export default function ReferralsScreen() {
       </ScrollView>
 
       {/* Give Referral Modal */}
-      <Modal visible={giveModalOpen} animationType="slide" transparent>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <Text style={styles.modalTitle}>Give Referral (Any of 8 Communities)</Text>
-            <ScrollView style={{ maxHeight: 460 }}>
-              <Text style={styles.label}>Select Recipient Member *</Text>
+      <Modal visible={giveModalOpen} animationType="slide" transparent onRequestClose={() => setGiveModalOpen(false)}>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
+        >
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalSheet}>
+              {/* Header */}
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Give Referral</Text>
+                <Text style={styles.modalSubtitle}>Any of 8 Communities</Text>
+              </View>
+
               <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 8, marginBottom: 12 }}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={styles.modalScrollContent}
               >
-                {members.map((m) => (
-                  <Pressable
-                    key={m.id}
-                    onPress={() => setRecipientId(m.id)}
-                    style={[
-                      styles.pill,
-                      recipientId === m.id && styles.pillActive,
-                    ]}
-                  >
-                    <Text
+                {/* Recipient picker */}
+                <Text style={styles.label}>Select Recipient Member *</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={{ gap: 8, marginBottom: 14 }}
+                >
+                  {members.map((m) => (
+                    <Pressable
+                      key={m.id}
+                      onPress={() => setRecipientId(m.id)}
                       style={[
-                        styles.pillText,
-                        recipientId === m.id && styles.pillTextActive,
+                        styles.pill,
+                        recipientId === m.id && styles.pillActive,
                       ]}
                     >
-                      {m.fullName} ({m.communityName})
-                    </Text>
-                  </Pressable>
-                ))}
+                      <Text
+                        style={[
+                          styles.pillText,
+                          recipientId === m.id && styles.pillTextActive,
+                        ]}
+                      >
+                        {m.fullName} ({m.communityName})
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+
+                {/* Prospect Name */}
+                <Text style={styles.label}>Prospect Name / Company *</Text>
+                <PillInput
+                  placeholder="e.g., Horizon Logistics Pvt Ltd"
+                  value={prospectName}
+                  onChangeText={setProspectName}
+                  returnKeyType="next"
+                  autoCorrect={false}
+                  style={styles.visibleInput}
+                />
+
+                {/* Prospect Contact */}
+                <Text style={styles.label}>Prospect Phone or Email *</Text>
+                <PillInput
+                  placeholder="+91 98200 55443"
+                  value={prospectContact}
+                  onChangeText={setProspectContact}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="next"
+                  style={styles.visibleInput}
+                />
+
+                {/* Notes */}
+                <Text style={styles.label}>Context & Notes</Text>
+                <PillInput
+                  placeholder="Warm intro details, requirement size..."
+                  multiline
+                  value={notes}
+                  onChangeText={setNotes}
+                  style={styles.visibleInput}
+                />
+
+                {/* Urgency */}
+                <Text style={styles.label}>Urgency</Text>
+                <View style={[styles.filterRow, { marginBottom: 8 }]}>
+                  {(['LOW', 'NORMAL', 'HIGH', 'URGENT'] as const).map((u) => (
+                    <Pressable
+                      key={u}
+                      onPress={() => setUrgency(u)}
+                      style={[styles.pill, urgency === u && styles.pillActive]}
+                    >
+                      <Text
+                        style={[
+                          styles.pillText,
+                          urgency === u && styles.pillTextActive,
+                        ]}
+                      >
+                        {u}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
               </ScrollView>
 
-              <PillInput
-                label="Prospect Name / Company *"
-                placeholder="e.g., Horizon Logistics Pvt Ltd"
-                value={prospectName}
-                onChangeText={setProspectName}
-              />
-              <PillInput
-                label="Prospect Phone or Email *"
-                placeholder="+91 98200 55443"
-                value={prospectContact}
-                onChangeText={setProspectContact}
-              />
-              <PillInput
-                label="Context & Notes"
-                placeholder="Warm intro details, requirement size..."
-                multiline
-                value={notes}
-                onChangeText={setNotes}
-              />
-
-              <Text style={styles.label}>Urgency</Text>
-              <View style={[styles.filterRow, { marginBottom: 14 }]}>
-                {(['LOW', 'NORMAL', 'HIGH', 'URGENT'] as const).map((u) => (
-                  <Pressable
-                    key={u}
-                    onPress={() => setUrgency(u)}
-                    style={[styles.pill, urgency === u && styles.pillActive]}
-                  >
-                    <Text
-                      style={[
-                        styles.pillText,
-                        urgency === u && styles.pillTextActive,
-                      ]}
-                    >
-                      {u}
-                    </Text>
-                  </Pressable>
-                ))}
+              {/* Buttons — always visible above keyboard */}
+              <View style={styles.modalBtns}>
+                <SecondaryButton
+                  label="Cancel"
+                  onPress={() => setGiveModalOpen(false)}
+                  style={{ flex: 1 }}
+                />
+                <ObsidianButton
+                  label="Send Referral"
+                  onPress={handleCreateReferral}
+                  loading={submitting}
+                  style={{ flex: 2 }}
+                />
               </View>
-            </ScrollView>
-
-            <View style={styles.modalBtns}>
-              <SecondaryButton
-                label="Cancel"
-                onPress={() => setGiveModalOpen(false)}
-                style={{ flex: 1 }}
-              />
-              <ObsidianButton
-                label="Send Referral"
-                onPress={handleCreateReferral}
-                loading={submitting}
-                style={{ flex: 2 }}
-              />
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* TYFCB Closed Value Modal */}
@@ -581,22 +616,49 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(17,17,17,0.45)',
   },
   modalSheet: {
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.white,
     borderTopLeftRadius: RADII.xl,
     borderTopRightRadius: RADII.xl,
-    padding: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.sm,
+    maxHeight: '90%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 17,
+    fontWeight: '900',
     color: COLORS.primary,
-    marginBottom: 12,
+  },
+  modalSubtitle: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+    backgroundColor: COLORS.primarySoft,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADII.pill,
+  },
+  modalScrollContent: {
+    paddingBottom: 8,
   },
   label: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.primary,
+    color: COLORS.textPrimary,
     marginBottom: 6,
   },
-  modalBtns: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  /* Visible input — white bg, dark text, strong border */
+  visibleInput: {
+    backgroundColor: COLORS.white,
+    color: COLORS.textPrimary,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary + '55',
+  },
+  modalBtns: { flexDirection: 'row', gap: 10, marginTop: 10, paddingBottom: 4 },
 });
