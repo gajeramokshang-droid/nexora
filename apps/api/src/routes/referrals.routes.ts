@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Response } from 'express';
 import { z } from 'zod';
 import { ReferralStatus } from '@nexora/shared';
 import { prisma } from '../lib/prisma';
@@ -22,7 +22,7 @@ const updateStatusSchema = z.object({
   note: z.string().optional(),
 });
 
-router.post('/', authenticate, requireProfile, async (req: AuthenticatedRequest, res) => {
+router.post('/', authenticate, requireProfile, async (req: AuthenticatedRequest, res: Response) => {
   const parsed = createReferralSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid referral payload' });
@@ -89,7 +89,7 @@ router.post('/', authenticate, requireProfile, async (req: AuthenticatedRequest,
   res.status(201).json(referral);
 });
 
-router.get('/', authenticate, requireProfile, async (req: AuthenticatedRequest, res) => {
+router.get('/', authenticate, requireProfile, async (req: AuthenticatedRequest, res: Response) => {
   const memberId = req.viewer!.memberId!;
   const { type, scope } = req.query as Record<string, string | undefined>;
 
@@ -153,7 +153,7 @@ router.get('/', authenticate, requireProfile, async (req: AuthenticatedRequest, 
   res.json(mapped);
 });
 
-router.patch('/:id/status', authenticate, requireProfile, async (req: AuthenticatedRequest, res) => {
+router.patch('/:id/status', authenticate, requireProfile, async (req: AuthenticatedRequest, res: Response) => {
   const parsed = updateStatusSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid status update' });
@@ -219,7 +219,7 @@ router.patch('/:id/status', authenticate, requireProfile, async (req: Authentica
   res.json(updated);
 });
 
-router.get('/analytics', authenticate, requireProfile, async (req: AuthenticatedRequest, res) => {
+router.get('/analytics', authenticate, requireProfile, async (req: AuthenticatedRequest, res: Response) => {
   const memberId = req.viewer!.memberId!;
   const [myReferrals, allReferrals, communities] = await Promise.all([
     prisma.referral.findMany({
