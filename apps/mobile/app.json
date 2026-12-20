@@ -41,8 +41,9 @@
     },
     "extra": {
       "eas": {
-        "projectId": ""
+        "projectId": "0351f86f-9127-400b-8daa-9a3f02ac3ac6"
       }
-    }
+    },
+    "owner": "mokshang"
   }
 }
