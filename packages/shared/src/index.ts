@@ -1,32 +1,36 @@
-export enum Role {
-  SUPER_ADMIN = 'SUPER_ADMIN',
-  COMMUNITY_ADMIN = 'COMMUNITY_ADMIN',
-  CHAPTER_HEAD = 'CHAPTER_HEAD',
-  MEMBER = 'MEMBER',
-  VISITOR = 'VISITOR',
-}
+export const Role = {
+  SUPER_ADMIN: 'SUPER_ADMIN',
+  COMMUNITY_ADMIN: 'COMMUNITY_ADMIN',
+  CHAPTER_HEAD: 'CHAPTER_HEAD',
+  MEMBER: 'MEMBER',
+  VISITOR: 'VISITOR',
+} as const;
+export type Role = (typeof Role)[keyof typeof Role];
 
-export enum VisibilityScope {
-  HOME_CHAPTER = 'HOME_CHAPTER',
-  HOME_COMMUNITY = 'HOME_COMMUNITY',
-  ALL_COMMUNITIES = 'ALL_COMMUNITIES',
-}
+export const VisibilityScope = {
+  HOME_CHAPTER: 'HOME_CHAPTER',
+  HOME_COMMUNITY: 'HOME_COMMUNITY',
+  ALL_COMMUNITIES: 'ALL_COMMUNITIES',
+} as const;
+export type VisibilityScope = (typeof VisibilityScope)[keyof typeof VisibilityScope];
 
-export enum ReferralStatus {
-  PENDING = 'PENDING',
-  ACCEPTED = 'ACCEPTED',
-  CONTACTED = 'CONTACTED',
-  IN_PROGRESS = 'IN_PROGRESS',
-  CONVERTED = 'CONVERTED',
-  NOT_CONVERTED = 'NOT_CONVERTED',
-  REJECTED = 'REJECTED',
-}
+export const ReferralStatus = {
+  PENDING: 'PENDING',
+  ACCEPTED: 'ACCEPTED',
+  CONTACTED: 'CONTACTED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  CONVERTED: 'CONVERTED',
+  NOT_CONVERTED: 'NOT_CONVERTED',
+  REJECTED: 'REJECTED',
+} as const;
+export type ReferralStatus = (typeof ReferralStatus)[keyof typeof ReferralStatus];
 
-export enum ConnectionStatus {
-  REQUESTED = 'REQUESTED',
-  CONNECTED = 'CONNECTED',
-  DECLINED = 'DECLINED',
-}
+export const ConnectionStatus = {
+  REQUESTED: 'REQUESTED',
+  CONNECTED: 'CONNECTED',
+  DECLINED: 'DECLINED',
+} as const;
+export type ConnectionStatus = (typeof ConnectionStatus)[keyof typeof ConnectionStatus];
 
 export type ReferralUrgency = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
 export type MarketplaceListingType = 'PRODUCT' | 'SERVICE' | 'REQUIREMENT';
