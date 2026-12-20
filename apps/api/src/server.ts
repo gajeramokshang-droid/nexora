@@ -51,9 +51,34 @@ io.on('connection', (socket) => {
 
 setSocketServer(io);
 
+/* ── Keep-alive ping (Render free tier spin-down prevention) ─
+   Pings own /api/health every 10 minutes so the instance
+   never idles and returns 502 to users.
+─────────────────────────────────────────────────────────── */
+function startKeepAlive() {
+  if (env.nodeEnv !== 'production') return; // only on Render
+  const RENDER_URL = process.env.RENDER_EXTERNAL_URL;
+  if (!RENDER_URL) return;
+
+  const pingUrl = `${RENDER_URL}/api/health`;
+  setInterval(async () => {
+    try {
+      const { default: https } = await import('https');
+      https.get(pingUrl, (res) => {
+        console.log(`[keep-alive] ping → ${res.statusCode}`);
+      }).on('error', (e) => {
+        console.warn('[keep-alive] ping failed:', e.message);
+      });
+    } catch {
+      // non-fatal
+    }
+  }, 10 * 60 * 1000); // every 10 minutes
+  console.log(`[keep-alive] Started — pinging ${pingUrl} every 10 min`);
+}
+
 server.listen(env.port, () => {
   console.log(`NEXORA API & Socket.io running at http://localhost:${env.port}/api`);
   console.log(`Swagger Docs available at http://localhost:${env.port}/api/docs`);
-  // Auto-seed database if empty (runs on every deploy safely)
   autoSeedIfEmpty();
+  startKeepAlive();
 });

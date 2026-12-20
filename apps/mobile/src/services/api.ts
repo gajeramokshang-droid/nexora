@@ -99,7 +99,7 @@ export async function apiRequest<T>(
     });
   } catch {
     throw new ApiError(
-      `Unable to reach NEXORA server at ${API_BASE}. Ensure the API is running on port 4000.`,
+      `Server is waking up — please wait 30 seconds and try again. (The free-tier API spins down after inactivity.)`,
       0
     );
   }
@@ -115,6 +115,13 @@ export async function apiRequest<T>(
   const data = text ? JSON.parse(text) : null;
 
   if (!response.ok) {
+    // 502 = Render free tier waking up
+    if (response.status === 502 || response.status === 503) {
+      throw new ApiError(
+        'Server is starting up — please wait 30 seconds and try again.',
+        response.status
+      );
+    }
     throw new ApiError(
       data?.error || `Request failed (${response.status})`,
       response.status
