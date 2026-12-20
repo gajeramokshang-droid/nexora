@@ -21,6 +21,12 @@ export const SOCKET_BASE = resolveLocalUrl(
   process.env.EXPO_PUBLIC_SOCKET_URL || 'http://localhost:4000'
 );
 
+// Pre-warm the Render free-tier server as soon as the app loads
+export function warmUpApi() {
+  fetch(`${API_BASE}/health`).catch(() => {});
+}
+warmUpApi();
+
 const TOKEN_KEY = 'nexora_access_token';
 const REFRESH_KEY = 'nexora_refresh_token';
 
@@ -91,13 +97,33 @@ export async function apiRequest<T>(
     headers.Authorization = `Bearer ${accessToken}`;
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE}${path}`, {
-      ...options,
-      headers,
-    });
-  } catch {
+  let response: Response | null = null;
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers,
+      });
+      if ((res.status === 502 || res.status === 503) && attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 4000));
+        continue;
+      }
+      response = res;
+      break;
+    } catch {
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 4000));
+        continue;
+      }
+      throw new ApiError(
+        `Server is waking up — please wait 30 seconds and try again. (The free-tier API spins down after inactivity.)`,
+        0
+      );
+    }
+  }
+
+  if (!response) {
     throw new ApiError(
       `Server is waking up — please wait 30 seconds and try again. (The free-tier API spins down after inactivity.)`,
       0

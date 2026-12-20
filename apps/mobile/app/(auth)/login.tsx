@@ -55,7 +55,7 @@ export default function LoginScreen() {
         if (isAdmin) {
           router.replace('/admin');
         } else {
-          router.replace(res.user.hasProfile ? '/(tabs)/home' : '/(auth)/profile-setup');
+          router.replace('/(tabs)/home');
         }
       } else {
         setSuccess('6-digit OTP sent.');

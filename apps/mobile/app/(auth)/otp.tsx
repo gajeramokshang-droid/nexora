@@ -45,15 +45,8 @@ export default function OtpScreen() {
         body: JSON.stringify({ target, code: code.trim() }),
       });
       await setSession(session);
-      setSuccess('OTP verified! Setting up your workspace...');
-      if (session.user.hasProfile) {
-        router.replace('/(tabs)/home');
-      } else {
-        router.replace({
-          pathname: '/(auth)/profile-setup',
-          params: { homeCommunitySlug: params.homeCommunitySlug || 'bni' },
-        });
-      }
+      setSuccess('OTP verified! Opening your dashboard...');
+      router.replace('/(tabs)/home');
     } catch (e) {
       setError((e as Error).message);
     } finally {
